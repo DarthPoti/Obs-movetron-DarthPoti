@@ -17,6 +17,7 @@
 #include <util/darray.h>
 #include <util/dstr.h>
 #include <util/threading.h>
+#include <util/platform.h>
 #include <graphics/vec2.h>
 #include <math.h>
 #include <string.h>
@@ -55,7 +56,7 @@ struct mv {
 
 	/* estado */
 	bool inited, state_foco, animating;
-	float t;
+	uint64_t start_ns;
 	struct pose to;
 	bool move_this_anim;
 	DARRAY(struct target) targets; /* elementos que se mueven en esta animacion */
@@ -400,7 +401,7 @@ static void start_anim(struct mv *m, bool to_foco)
 		refresh_blur_targets(m);
 	m->blur_from = m->blur_cur;
 	m->blur_to = to_foco ? 1.0f : 0.0f;
-	m->t = 0.0f;
+	m->start_ns = os_gettime_ns();
 	m->animating = true;
 	blog(LOG_INFO, "[Movetron] '%s' (%zu sitios): %s", obs_source_get_name(obs_filter_get_parent(m->ctx)),
 	     m->targets.num, to_foco ? "al modo foco" : "a la posicion normal");
@@ -469,6 +470,7 @@ static void register_hotkeys(struct mv *m, obs_source_t *parent)
 static void mv_tick(void *data, float seconds)
 {
 	struct mv *m = data;
+	(void)seconds;
 	obs_source_t *parent = obs_filter_get_parent(m->ctx);
 	if (!parent)
 		return;
@@ -501,9 +503,10 @@ static void mv_tick(void *data, float seconds)
 	}
 
 	if (m->animating) {
+		/* con reloj real: si OBS va con retraso, el movimiento acaba a tiempo igual */
 		float dur = m->dur_ms > 0 ? (float)m->dur_ms / 1000.0f : 0.0001f;
-		m->t += seconds / dur;
-		float lin = m->t >= 1.0f ? 1.0f : m->t;
+		float el = (float)((double)(os_gettime_ns() - m->start_ns) / 1e9);
+		float lin = el / dur >= 1.0f ? 1.0f : el / dur;
 		float p = movetron_ease(m->curve, lin);
 		if (m->move_this_anim) {
 			for (size_t i = 0; i < m->targets.num; i++) {

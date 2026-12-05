@@ -135,6 +135,19 @@ static void px(int x, int y, int *r, int *g, int *b)
 	*b = p[2];
 }
 
+/* espera hasta 4 s a que el elemento llegue a (x,y) */
+static void wait_pos(obs_sceneitem_t *it, float x, float y)
+{
+	struct vec2 v;
+	for (int i = 0; i < 80; i++) {
+		obs_sceneitem_get_pos(it, &v);
+		if (fabsf(v.x - x) < 1.0f && fabsf(v.y - y) < 1.0f)
+			break;
+		os_sleep_ms(50);
+	}
+	os_sleep_ms(100);
+}
+
 static int fails = 0;
 #define CHECK(c, ...) do { if (c) { printf("ok: " __VA_ARGS__); printf("\n"); } else { printf("FALLO: " __VA_ARGS__); printf("\n"); fails++; } } while (0)
 
@@ -219,7 +232,7 @@ int main(int argc, char **argv)
 	obs_sceneitem_get_pos(it, &v);
 	printf("a mitad de camino: x %.0f y %.0f\n", v.x, v.y);
 	CHECK(v.x < 1399 && v.x > 455, "se mueve poco a poco (no salta)");
-	os_sleep_ms(900);
+	wait_pos(it, 456.0f, 162.0f);
 	obs_sceneitem_get_pos(it, &v);
 	struct vec2 sc;
 	obs_sceneitem_get_scale(it, &sc);
@@ -245,8 +258,14 @@ int main(int argc, char **argv)
 		obs_data_set_double(s, "oscurecer", 0.0);
 		obs_source_update(f, s);
 		obs_data_release(s);
-		os_sleep_ms(400); /* OBS aplica los ajustes de filtros en los siguientes fotogramas */
-		grab(scene_src);
+		/* OBS aplica los ajustes de filtros en los siguientes fotogramas */
+		for (int w = 0; w < 30; w++) {
+			os_sleep_ms(100);
+			grab(scene_src);
+			px(100, 100, &rr, &gg, &bb);
+			if (rr > 245)
+				break;
+		}
 		{
 			char n[64];
 			snprintf(n, sizeof(n), "3-tipo-%s", tipos[t]);
@@ -260,7 +279,7 @@ int main(int argc, char **argv)
 	}
 
 	obs_source_set_enabled(f, false);
-	os_sleep_ms(1300);
+	wait_pos(it, 1400.0f, 700.0f);
 	obs_sceneitem_get_pos(it, &v);
 	CHECK(fabsf(v.x - 1400) < 1 && fabsf(v.y - 700) < 1, "vuelve a NORMAL (x %.1f y %.1f)", v.x, v.y);
 	grab(scene_src);
@@ -287,7 +306,7 @@ int main(int argc, char **argv)
 	click(f2, "cap_normal");
 	click(f2, "auto_foco");
 	obs_source_set_enabled(f2, true);
-	os_sleep_ms(1300);
+	os_sleep_ms(1500);
 	obs_sceneitem_get_pos(grp, &v);
 	obs_sceneitem_get_scale(grp, &sc);
 	printf("grupo en foco: x %.1f y %.1f escala %.2f\n", v.x, v.y, sc.x);
@@ -297,7 +316,7 @@ int main(int argc, char **argv)
 	CHECK(gg > 200, "la camara del grupo queda en el centro (%d,%d,%d)", rr, gg, bb);
 	CHECK(edge_mix() < 230, "fondo desenfocado con el grupo en foco (rojo %d)", edge_mix());
 	obs_source_set_enabled(f2, false);
-	os_sleep_ms(1300);
+	wait_pos(grp, g0.x, g0.y);
 	obs_sceneitem_get_pos(grp, &v);
 	CHECK(fabsf(v.x - g0.x) < 1 && fabsf(v.y - g0.y) < 1, "el grupo vuelve a su sitio");
 
