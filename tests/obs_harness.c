@@ -199,7 +199,8 @@ int main(int argc, char **argv)
 	/* ---- 1) filtro en una fuente ---- */
 	obs_source_t *f = obs_source_create("movetron_move", "Movetron", NULL, NULL);
 	obs_source_filter_add(cam, f);
-	os_sleep_ms(200);
+	for (int i = 0; i < 60 && obs_source_enabled(f); i++)
+		os_sleep_ms(50); /* espera al primer fotograma (en CI puede tardar) */
 	CHECK(!obs_source_enabled(f), "un filtro nuevo empieza en NORMAL (ojo apagado)");
 	click(f, "cap_normal");
 	click(f, "auto_foco");
@@ -281,7 +282,8 @@ int main(int argc, char **argv)
 	obs_sceneitem_get_pos(grp, &g0);
 	obs_source_t *f2 = obs_source_create("movetron_move", "Movetron", NULL, NULL);
 	obs_source_filter_add(gsrc, f2);
-	os_sleep_ms(200);
+	for (int i = 0; i < 60 && obs_source_enabled(f2); i++)
+		os_sleep_ms(50);
 	click(f2, "cap_normal");
 	click(f2, "auto_foco");
 	obs_source_set_enabled(f2, true);
