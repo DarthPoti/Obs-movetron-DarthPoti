@@ -1,0 +1,9 @@
+build/
+*.o
+*.dll
+*.exe
+*.zip
+harness
+test_easing
+capturas/
+deps/

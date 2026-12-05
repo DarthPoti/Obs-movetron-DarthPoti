@@ -1,0 +1,123 @@
+// Movetron by DarthPoti - desenfoques (gaussiano, caja, pixel, movimiento, zoom)
+// Copyright (C) 2026 DarthPoti
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Las imagenes llegan con alfa premultiplicado, asi que se pueden promediar
+// directamente sin halos en los bordes transparentes.
+
+uniform float4x4 ViewProj;
+uniform texture2d image;
+
+uniform float2 texel;      // 1 / tamano en pixeles
+uniform float2 tex_size;   // tamano en pixeles
+uniform float2 dir;        // direccion de la pasada (1,0) o (0,1); en movimiento, vector del angulo
+uniform float  radius;     // radio en pixeles
+uniform float2 center;     // centro del zoom (0..1)
+uniform float  dim_amount;     // 0 = nada, 1 = negro
+
+sampler_state def_sampler {
+	Filter   = Linear;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+sampler_state point_sampler {
+	Filter   = Point;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+struct VertData {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0;
+};
+
+VertData VSDefault(VertData v_in)
+{
+	VertData v_out;
+	v_out.pos = mul(float4(v_in.pos.xyz, 1.0), ViewProj);
+	v_out.uv  = v_in.uv;
+	return v_out;
+}
+
+float4 Oscurecer(float4 c)
+{
+	return float4(c.rgb * (1.0 - dim_amount), c.a);
+}
+
+// 24 muestras a cada lado; el paso crece con el radio y el filtro lineal
+// rellena los huecos, asi que sirve para radios grandes sin coste extra.
+float4 PSGauss(VertData v_in) : TARGET
+{
+	float sigma = max(radius / 2.5, 0.0001);
+	float stepv = radius / 24.0;
+	float4 acc = float4(0.0, 0.0, 0.0, 0.0);
+	float wsum = 0.0;
+	for (float i = -24.0; i <= 24.0; i += 1.0) {
+		float x = i * stepv;
+		float w = exp(-(x * x) / (2.0 * sigma * sigma));
+		acc += image.Sample(def_sampler, v_in.uv + dir * texel * x) * w;
+		wsum += w;
+	}
+	return acc / wsum;
+}
+
+float4 PSBox(VertData v_in) : TARGET
+{
+	float stepv = radius / 24.0;
+	float4 acc = float4(0.0, 0.0, 0.0, 0.0);
+	for (float i = -24.0; i <= 24.0; i += 1.0)
+		acc += image.Sample(def_sampler, v_in.uv + dir * texel * (i * stepv));
+	return acc / 49.0;
+}
+
+float4 PSGaussFinal(VertData v_in) : TARGET
+{
+	return Oscurecer(PSGauss(v_in));
+}
+
+float4 PSBoxFinal(VertData v_in) : TARGET
+{
+	return Oscurecer(PSBox(v_in));
+}
+
+float4 PSPixel(VertData v_in) : TARGET
+{
+	float px = max(radius, 1.0);
+	float2 cell = floor(v_in.uv * tex_size / px) * px + px * 0.5;
+	return Oscurecer(image.Sample(point_sampler, cell / tex_size));
+}
+
+float4 PSMotion(VertData v_in) : TARGET
+{
+	float stepv = radius / 24.0;
+	float4 acc = float4(0.0, 0.0, 0.0, 0.0);
+	for (float i = -24.0; i <= 24.0; i += 1.0)
+		acc += image.Sample(def_sampler, v_in.uv + dir * texel * (i * stepv));
+	return Oscurecer(acc / 49.0);
+}
+
+float4 PSZoom(VertData v_in) : TARGET
+{
+	// radius se interpreta como la fuerza del zoom (100 = 25 %)
+	float strength = radius / 400.0;
+	float2 d = v_in.uv - center;
+	float4 acc = float4(0.0, 0.0, 0.0, 0.0);
+	for (float i = 0.0; i < 32.0; i += 1.0)
+		acc += image.Sample(def_sampler, center + d * (1.0 - strength * (i / 31.0)));
+	return Oscurecer(acc / 32.0);
+}
+
+float4 PSDarken(VertData v_in) : TARGET
+{
+	return Oscurecer(image.Sample(def_sampler, v_in.uv));
+}
+
+technique GaussPass  { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSGauss(v_in); } }
+technique GaussFinal { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSGaussFinal(v_in); } }
+technique BoxPass    { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSBox(v_in); } }
+technique BoxFinal   { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSBoxFinal(v_in); } }
+technique Pixel      { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSPixel(v_in); } }
+technique Motion     { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSMotion(v_in); } }
+technique Zoom       { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSZoom(v_in); } }
+technique Darken     { pass { vertex_shader = VSDefault(v_in); pixel_shader = PSDarken(v_in); } }
