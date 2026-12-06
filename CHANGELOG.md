@@ -1,6 +1,6 @@
 # Movetron by DarthPoti 1.0.0
 
-Primera versión estable.
+Primera versión estable y totalmente funcional.
 
 - Mueve cualquier fuente o grupo de la posición A a la B con animación suave, con o sin cambio de tamaño.
 - Presets: 4 esquinas, centro, centro grande, esquina a la mitad y dos «modo charla» (fondo desenfocado o pixelado).

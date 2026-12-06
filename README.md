@@ -11,6 +11,8 @@
 
 Lo mueves a donde quieras: de una esquina a otra, al centro, fuera de plano... Un ejemplo (incluido como preset): pulsas un botón del Stream Deck y tu grupo «cámara + overlay» viaja desde la esquina hasta el centro, se hace grande y el juego de detrás se desenfoca. Pulsas otra vez y todo vuelve a su sitio.
 
+**Versión estable y totalmente funcional.**
+
 Autor: **DarthPoti** · Versión: **1.0.0** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
 
 ## Características
