@@ -4,7 +4,7 @@ name: Compilar y publicar
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['v*', 'V*']
   pull_request:
   workflow_dispatch:
 
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="0.0.0-dev"; fi
+          if [[ "$GITHUB_REF" == refs/tags/[vV]* ]]; then V="${GITHUB_REF#refs/tags/[vV]}"; else V="0.0.0-dev"; fi
           echo "VERSION=$V" >> "$GITHUB_ENV"
       - name: Herramientas
         run: sudo apt-get update && sudo apt-get install -y mingw-w64 nsis zip
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="0.0.0-dev"; fi
+          if [[ "$GITHUB_REF" == refs/tags/[vV]* ]]; then V="${GITHUB_REF#refs/tags/[vV]}"; else V="0.0.0-dev"; fi
           echo "VERSION=$V" >> "$GITHUB_ENV"
       - name: Herramientas
         run: sudo apt-get update && sudo apt-get install -y libobs-dev libcurl4-openssl-dev xvfb libgl1-mesa-dri
@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Version
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then V="${GITHUB_REF#refs/tags/v}"; else V="0.0.0-dev"; fi
+          if [[ "$GITHUB_REF" == refs/tags/[vV]* ]]; then V="${GITHUB_REF#refs/tags/[vV]}"; else V="0.0.0-dev"; fi
           echo "VERSION=$V" >> "$GITHUB_ENV"
       - name: Codigo de OBS (cabeceras)
         run: git clone --depth 1 --branch "$OBS_TAG" https://github.com/obsproject/obs-studio.git deps/obs-studio
@@ -81,7 +81,7 @@ jobs:
           path: build/macos/*.zip
 
   publicar:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/V')
     needs: [windows, linux, macos]
     runs-on: ubuntu-24.04
     steps:
