@@ -26,6 +26,18 @@
 
 enum blur_mode { BLUR_NINGUNO = 0, BLUR_TODO_DETRAS = 1, BLUR_ELEGIDAS = 2 };
 
+enum preset {
+	PRESET_SUP_IZQ = 0,
+	PRESET_SUP_DER,
+	PRESET_INF_IZQ,
+	PRESET_INF_DER,
+	PRESET_CENTRO,
+	PRESET_CENTRO_GRANDE,
+	PRESET_ESQUINA_PEQUENA,
+	PRESET_FOCO_DESENFOQUE,
+	PRESET_FOCO_PIXEL,
+};
+
 struct pose {
 	struct vec2 pos, scale, bounds;
 	float rot;
@@ -40,6 +52,7 @@ struct target {
 	struct pose from;
 	obs_scene_t *top_scene;
 	obs_sceneitem_t *top_item;
+	struct pose to;
 };
 
 struct mv {
@@ -50,6 +63,7 @@ struct mv {
 	bool n_set, f_set;
 	struct pose normal, foco;
 	int dur_ms, curve;
+	bool scale_too; /* animar tambien el tamano (si no, solo la posicion) */
 	int blur_mode;
 	obs_data_t *blur_cfg; /* ajustes que se copian a los filtros de desenfoque */
 	obs_data_t *chosen;   /* ajustes del filtro (casillas blur_src:<nombre>) */
@@ -389,6 +403,15 @@ static void start_anim(struct mv *m, bool to_foco)
 		for (size_t i = 0; i < m->targets.num; i++) {
 			struct target *t = &m->targets.array[i];
 			read_pose(t->it, &t->from);
+			if (!m->scale_too) {
+				/* solo posicion: el destino conserva el tamano actual */
+				struct pose keep = t->from;
+				keep.pos = m->to.pos;
+				keep.rot = m->to.rot;
+				t->to = keep;
+				continue;
+			}
+			t->to = m->to;
 			if (m->to.bounds_type != OBS_BOUNDS_NONE && t->from.bounds_type == OBS_BOUNDS_NONE) {
 				float w, h;
 				visual_size(t->it, &t->from, &w, &h);
@@ -511,7 +534,7 @@ static void mv_tick(void *data, float seconds)
 		if (m->move_this_anim) {
 			for (size_t i = 0; i < m->targets.num; i++) {
 				struct pose cur;
-				lerp_pose(&cur, &m->targets.array[i].from, &m->to, p);
+				lerp_pose(&cur, &m->targets.array[i].from, &m->targets.array[i].to, p);
 				apply_pose(m->targets.array[i].it, &cur);
 			}
 		}
@@ -545,6 +568,7 @@ static void mv_update(void *data, obs_data_t *s)
 	m->f_set = pose_from_data(s, "f", &m->foco);
 	m->dur_ms = (int)obs_data_get_int(s, "duracion");
 	m->curve = (int)obs_data_get_int(s, "curva");
+	m->scale_too = obs_data_get_bool(s, "animar_escala");
 	m->blur_mode = (int)obs_data_get_int(s, "desenfoque_modo");
 
 	obs_data_set_int(m->blur_cfg, "tipo", obs_data_get_int(s, "desenfoque_tipo"));
@@ -626,7 +650,9 @@ static void mv_defaults(obs_data_t *s)
 	obs_data_set_default_int(s, "duracion", 800);
 	obs_data_set_default_int(s, "curva", MOVETRON_EASE_SUAVE);
 	obs_data_set_default_int(s, "foco_tam", 70);
-	obs_data_set_default_int(s, "desenfoque_modo", BLUR_TODO_DETRAS);
+	obs_data_set_default_int(s, "desenfoque_modo", BLUR_NINGUNO);
+	obs_data_set_default_int(s, "preset", PRESET_SUP_DER);
+	obs_data_set_default_bool(s, "animar_escala", true);
 	obs_data_set_default_int(s, "desenfoque_tipo", MOVETRON_BLUR_GAUSS);
 	obs_data_set_default_double(s, "desenfoque_radio", 25.0);
 	obs_data_set_default_double(s, "desenfoque_angulo", 0.0);
@@ -738,60 +764,110 @@ static bool btn_cap_foco(obs_properties_t *props, obs_property_t *p, void *data)
 	return capture(data, "f");
 }
 
-/* Calcula un FOCO centrado y mas grande a partir de la posicion NORMAL. */
-static bool btn_auto_foco(obs_properties_t *props, obs_property_t *prop, void *data)
-{
-	struct mv *m = data;
-	(void)props;
-	(void)prop;
-	if (!m->n_set)
-		return false;
-	bool nested = false;
-	obs_sceneitem_t *it = current_item(m, &nested);
-	if (!it)
-		return false;
-	if (nested) {
-		blog(LOG_INFO, "[Movetron] foco automatico: la fuente esta dentro de un grupo; "
-			       "pon el filtro en el grupo o coloca el foco a mano");
-		obs_sceneitem_release(it);
-		return false;
-	}
-	struct obs_video_info ovi;
-	if (!obs_get_video_info(&ovi)) {
-		obs_sceneitem_release(it);
-		return false;
-	}
-	float cw = (float)ovi.base_width, ch = (float)ovi.base_height;
-	obs_data_t *s = obs_source_get_settings(m->ctx);
-	float pct = (float)obs_data_get_int(s, "foco_tam") / 100.0f;
+/* ---------- presets ---------- */
 
+
+/* Calcula la posicion B a partir de la A: escala k y ancla en el lienzo
+ * (ax/ay: 0 = izquierda/arriba, 1 = centro, 2 = derecha/abajo). */
+static bool place_b(struct mv *m, obs_sceneitem_t *it, float k, int ax, int ay, struct pose *out)
+{
+	struct obs_video_info ovi;
+	if (!obs_get_video_info(&ovi))
+		return false;
+	float cw = (float)ovi.base_width, ch = (float)ovi.base_height;
+	float margin = ch * 0.03f;
 	struct pose n = m->normal, f = m->normal;
 	float w, h;
 	visual_size(it, &n, &w, &h);
-	uint32_t al = obs_sceneitem_get_alignment(it);
-	obs_sceneitem_release(it);
-	if (w < 1.0f || h < 1.0f) {
-		obs_data_release(s);
+	if (w < 1.0f || h < 1.0f)
 		return false;
-	}
-	float k = pct * ch / h;
-	if (w * k > 0.98f * cw)
-		k = 0.98f * cw / w;
 	float nw = w * k, nh = h * k;
+	uint32_t al = obs_sceneitem_get_alignment(it);
 	float ox = (al & OBS_ALIGN_LEFT) ? 0.0f : (al & OBS_ALIGN_RIGHT) ? nw : nw * 0.5f;
 	float oy = (al & OBS_ALIGN_TOP) ? 0.0f : (al & OBS_ALIGN_BOTTOM) ? nh : nh * 0.5f;
-	f.pos.x = (cw - nw) * 0.5f + ox;
-	f.pos.y = (ch - nh) * 0.5f + oy;
+	float tlx = ax == 0 ? margin : ax == 2 ? cw - nw - margin : (cw - nw) * 0.5f;
+	float tly = ay == 0 ? margin : ay == 2 ? ch - nh - margin : (ch - nh) * 0.5f;
+	f.pos.x = tlx + ox;
+	f.pos.y = tly + oy;
 	f.scale.x = n.scale.x * k;
 	f.scale.y = n.scale.y * k;
 	f.bounds.x = n.bounds.x * k;
 	f.bounds.y = n.bounds.y * k;
 	f.rot = 0.0f;
-	pose_to_data(s, "f", &f);
-	mv_update(m, s);
-	obs_source_update(m->ctx, NULL);
-	obs_data_release(s);
+	*out = f;
 	return true;
+}
+
+static bool btn_apply_preset(obs_properties_t *props, obs_property_t *prop, void *data)
+{
+	struct mv *m = data;
+	(void)props;
+	(void)prop;
+	bool nested = false;
+	obs_sceneitem_t *it = current_item(m, &nested);
+	if (!it)
+		return false;
+	if (nested) {
+		blog(LOG_INFO, "[Movetron] presets: la fuente esta dentro de un grupo; "
+			       "pon el filtro en el grupo o coloca la posicion B a mano");
+		obs_sceneitem_release(it);
+		return false;
+	}
+	obs_data_t *s = obs_source_get_settings(m->ctx);
+	/* sin posicion A todavia: se usa la actual */
+	if (!m->n_set) {
+		struct pose a;
+		read_pose(it, &a);
+		pose_to_data(s, "n", &a);
+		mv_update(m, s);
+	}
+	int preset = (int)obs_data_get_int(s, "preset");
+	float big = (float)obs_data_get_int(s, "foco_tam") / 100.0f;
+	struct obs_video_info ovi;
+	obs_get_video_info(&ovi);
+	float w, h;
+	visual_size(it, &m->normal, &w, &h);
+	float kbig = h > 0 ? big * (float)ovi.base_height / h : 1.0f;
+	if (w * kbig > 0.98f * (float)ovi.base_width)
+		kbig = 0.98f * (float)ovi.base_width / w;
+
+	float k = 1.0f;
+	int ax = 1, ay = 1, blur = BLUR_NINGUNO, type = MOVETRON_BLUR_GAUSS;
+	double radio = 25.0, osc = 30.0;
+	switch (preset) {
+	case PRESET_SUP_IZQ: ax = 0; ay = 0; break;
+	case PRESET_SUP_DER: ax = 2; ay = 0; break;
+	case PRESET_INF_IZQ: ax = 0; ay = 2; break;
+	case PRESET_INF_DER: ax = 2; ay = 2; break;
+	case PRESET_CENTRO: break;
+	case PRESET_CENTRO_GRANDE: k = kbig; break;
+	case PRESET_ESQUINA_PEQUENA: k = 0.5f; ax = 2; ay = 0; break;
+	case PRESET_FOCO_DESENFOQUE: k = kbig; blur = BLUR_TODO_DETRAS; break;
+	case PRESET_FOCO_PIXEL:
+		k = kbig;
+		blur = BLUR_TODO_DETRAS;
+		type = MOVETRON_BLUR_PIXEL;
+		radio = 24.0;
+		osc = 20.0;
+		break;
+	}
+	struct pose b;
+	bool ok = place_b(m, it, k, ax, ay, &b);
+	obs_sceneitem_release(it);
+	if (ok) {
+		pose_to_data(s, "f", &b);
+		obs_data_set_bool(s, "animar_escala", k != 1.0f || obs_data_get_bool(s, "animar_escala"));
+		obs_data_set_int(s, "desenfoque_modo", blur);
+		if (blur != BLUR_NINGUNO) {
+			obs_data_set_int(s, "desenfoque_tipo", type);
+			obs_data_set_double(s, "desenfoque_radio", radio);
+			obs_data_set_double(s, "oscurecer", osc);
+		}
+		mv_update(m, s);
+		obs_source_update(m->ctx, NULL);
+	}
+	obs_data_release(s);
+	return ok;
 }
 
 static bool btn_test_foco(obs_properties_t *props, obs_property_t *p, void *data)
@@ -844,9 +920,27 @@ static obs_properties_t *mv_properties(void *data)
 	}
 	obs_properties_add_button(pos, "cap_normal", obs_module_text("CapturarNormal"), btn_cap_normal);
 	obs_properties_add_button(pos, "cap_foco", obs_module_text("CapturarFoco"), btn_cap_foco);
-	obs_properties_add_int_slider(pos, "foco_tam", obs_module_text("FocoTam"), 20, 100, 1);
-	obs_properties_add_button(pos, "auto_foco", obs_module_text("FocoAuto"), btn_auto_foco);
+	obs_properties_add_bool(pos, "animar_escala", obs_module_text("AnimarEscala"));
 	obs_properties_add_group(props, "g_pos", obs_module_text("Grupo.Posiciones"), OBS_GROUP_NORMAL, pos);
+
+	/* presets para probar rapido */
+	obs_properties_t *pr = obs_properties_create();
+	obs_properties_add_text(pr, "preset_info", obs_module_text("Preset.Info"), OBS_TEXT_INFO);
+	obs_property_t *pl = obs_properties_add_list(pr, "preset", obs_module_text("Preset"), OBS_COMBO_TYPE_LIST,
+						     OBS_COMBO_FORMAT_INT);
+	obs_property_list_add_int(pl, obs_module_text("Preset.SupIzq"), PRESET_SUP_IZQ);
+	obs_property_list_add_int(pl, obs_module_text("Preset.SupDer"), PRESET_SUP_DER);
+	obs_property_list_add_int(pl, obs_module_text("Preset.InfIzq"), PRESET_INF_IZQ);
+	obs_property_list_add_int(pl, obs_module_text("Preset.InfDer"), PRESET_INF_DER);
+	obs_property_list_add_int(pl, obs_module_text("Preset.Centro"), PRESET_CENTRO);
+	obs_property_list_add_int(pl, obs_module_text("Preset.CentroGrande"), PRESET_CENTRO_GRANDE);
+	obs_property_list_add_int(pl, obs_module_text("Preset.EsquinaPequena"), PRESET_ESQUINA_PEQUENA);
+	obs_property_list_add_int(pl, obs_module_text("Preset.FocoDesenfoque"), PRESET_FOCO_DESENFOQUE);
+	obs_property_list_add_int(pl, obs_module_text("Preset.FocoPixel"), PRESET_FOCO_PIXEL);
+	obs_properties_add_int_slider(pr, "foco_tam", obs_module_text("FocoTam"), 20, 100, 1);
+	obs_property_int_set_suffix(obs_properties_get(pr, "foco_tam"), " %");
+	obs_properties_add_button(pr, "aplicar_preset", obs_module_text("AplicarPreset"), btn_apply_preset);
+	obs_properties_add_group(props, "g_preset", obs_module_text("Grupo.Presets"), OBS_GROUP_NORMAL, pr);
 
 	/* animacion */
 	obs_properties_t *an = obs_properties_create();

@@ -162,6 +162,13 @@ static void click(obs_source_t *filter, const char *name)
 	obs_properties_destroy(props);
 }
 
+static void set_int(obs_source_t *f, const char *k, long long v)
+{
+	obs_data_t *s = obs_source_get_settings(f);
+	obs_data_set_int(s, k, v);
+	obs_data_release(s);
+}
+
 /* nitidez del borde rojo/azul del fondo: cuanto cambia el rojo en 6 px */
 static int edge_mix(void)
 {
@@ -216,11 +223,13 @@ int main(int argc, char **argv)
 		os_sleep_ms(50); /* espera al primer fotograma (en CI puede tardar) */
 	CHECK(!obs_source_enabled(f), "un filtro nuevo empieza en NORMAL (ojo apagado)");
 	click(f, "cap_normal");
-	click(f, "auto_foco");
+	set_int(f, "preset", 7); /* modo charla con desenfoque */
+	click(f, "aplicar_preset");
 	obs_data_t *s = obs_source_get_settings(f);
 	printf("foco automatico: x %.0f y %.0f escala %.2f\n", obs_data_get_double(s, "f_px"),
 	       obs_data_get_double(s, "f_py"), obs_data_get_double(s, "f_sx"));
-	CHECK(fabs(obs_data_get_double(s, "f_sx") - 2.52) < 0.05, "foco automatico agranda al 70%% del alto");
+	CHECK(fabs(obs_data_get_double(s, "f_sx") - 2.52) < 0.05, "preset modo charla agranda al 70%% del alto");
+	CHECK(obs_data_get_int(s, "desenfoque_modo") == 1, "preset modo charla activa el desenfoque del fondo");
 	obs_data_release(s);
 
 	grab(scene_src);
@@ -284,6 +293,24 @@ int main(int argc, char **argv)
 	CHECK(fabsf(v.x - 1400) < 1 && fabsf(v.y - 700) < 1, "vuelve a NORMAL (x %.1f y %.1f)", v.x, v.y);
 	grab(scene_src);
 	CHECK(edge_mix() > 240, "fondo nitido otra vez (rojo %d)", edge_mix());
+
+	/* preset de esquina, solo movimiento */
+	set_int(f, "preset", 0);
+	click(f, "aplicar_preset");
+	s = obs_source_get_settings(f);
+	obs_data_set_bool(s, "animar_escala", false);
+	obs_source_update(f, s);
+	CHECK(obs_data_get_int(s, "desenfoque_modo") == 0, "preset de esquina quita el desenfoque");
+	obs_data_release(s);
+	os_sleep_ms(200);
+	obs_source_set_enabled(f, true);
+	wait_pos(it, 32.4f, 32.4f);
+	obs_sceneitem_get_pos(it, &v);
+	obs_sceneitem_get_scale(it, &sc);
+	CHECK(fabsf(v.x - 32.4f) < 1 && fabsf(v.y - 32.4f) < 1 && fabsf(sc.x - 1.0f) < 0.01f,
+	      "preset esquina superior izquierda, mismo tamano (x %.1f y %.1f escala %.2f)", v.x, v.y, sc.x);
+	obs_source_set_enabled(f, false);
+	wait_pos(it, 1400.0f, 700.0f);
 	obs_source_filter_remove(cam, f);
 	obs_source_release(f);
 
@@ -304,7 +331,8 @@ int main(int argc, char **argv)
 	for (int i = 0; i < 60 && obs_source_enabled(f2); i++)
 		os_sleep_ms(50);
 	click(f2, "cap_normal");
-	click(f2, "auto_foco");
+	set_int(f2, "preset", 7);
+	click(f2, "aplicar_preset");
 	obs_source_set_enabled(f2, true);
 	os_sleep_ms(1500);
 	obs_sceneitem_get_pos(grp, &v);

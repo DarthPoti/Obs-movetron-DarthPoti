@@ -33,14 +33,16 @@ Se instala en `~/.config/obs-studio/plugins/movetron`. Para OBS instalado con Fl
 
 ## Primer uso
 
+La primera vez que abras OBS aparecerá una guía de 5 pasos. Puedes volver a verla en Herramientas › Movetron: guía de uso.
+
 1. Clic derecho en la fuente o el grupo › Filtros › + › **Movetron by DarthPoti**.
-2. **Capturar NORMAL** con la fuente en su sitio.
-3. **Foco automático** (o colócala a mano y **Capturar FOCO**).
-4. Prueba con **▶ Ir a FOCO**.
+2. **Capturar posición A** con la fuente donde empieza.
+3. Llévala a donde va y **Capturar posición B** (o usa un **preset**).
+4. Prueba con **▶ Ir a B**.
 
 ## Problemas frecuentes
 
 - **No aparece el filtro:** comprueba que la versión de OBS es 30 o superior y que copiaste las dos carpetas (`obs-plugins` y `data`).
-- **No se mueve:** el filtro necesita las dos posiciones capturadas. El estado aparece en la sección «Posiciones».
-- **Foco automático no hace nada:** la fuente está dentro de un grupo. Pon el filtro en el grupo, o coloca el foco a mano y captúralo.
-- **Se desenfoca en otra escena también:** el desenfoque se aplica a la fuente, así que si esa misma fuente está en otras escenas también se ve desenfocada mientras dure el foco.
+- **No se mueve:** el filtro necesita las posiciones A y B capturadas. El estado aparece en la sección «Posiciones».
+- **Un preset no hace nada:** la fuente está dentro de un grupo. Pon el filtro en el grupo, o coloca la posición B a mano y captúrala.
+- **Se desenfoca en otra escena también:** el desenfoque se aplica a la fuente, así que si esa misma fuente está en otras escenas también se ve desenfocada mientras esté en B.

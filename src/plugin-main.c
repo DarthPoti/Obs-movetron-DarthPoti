@@ -7,6 +7,7 @@
 #include <obs-module.h>
 #include "version.h"
 #include "updater.h"
+#include "guide.h"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE("movetron", "es-ES")
@@ -35,10 +36,12 @@ bool obs_module_load(void)
 
 void obs_module_post_load(void)
 {
+	movetron_guide_init();
 	movetron_updater_init();
 }
 
 void obs_module_unload(void)
 {
+	movetron_guide_shutdown();
 	movetron_updater_shutdown();
 }

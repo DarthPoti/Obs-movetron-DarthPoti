@@ -1,12 +1,10 @@
-# Movetron by DarthPoti 0.1.0-beta.1
+# Movetron by DarthPoti 0.1.0-beta.2
 
-Primera beta pública.
+- Ahora se habla de **posición A y posición B**: mueve cualquier fuente o grupo a donde quieras, con o sin cambio de tamaño (nueva casilla «Animar también el tamaño»).
+- **Presets** para probar en un clic: 4 esquinas, centro, centro y más grande, esquina a la mitad de tamaño y dos «modo charla» (centro grande con fondo desenfocado o pixelado).
+- El desenfoque del fondo pasa a ser un complemento opcional (desactivado por defecto).
+- **Guía paso a paso** al abrir OBS por primera vez tras instalar, y en Herramientas › Movetron: guía de uso.
 
-- Filtro **Movetron** para cualquier fuente o grupo: viaja con animación suave entre una posición NORMAL y una de FOCO (posición, tamaño y giro), en todas las escenas donde esté.
-- Botones para capturar las posiciones y **Foco automático** (centrar y agrandar en un clic).
-- 7 curvas de movimiento y duración ajustable.
-- Fondo en modo foco: desenfocar nada, todo lo que hay detrás o solo las fuentes que elijas; 5 tipos de desenfoque (gaussiano, caja, píxel, movimiento, zoom) y oscurecido.
-- Filtro **Movetron: desenfoque** también usable a mano en cualquier fuente.
-- Control con el ojo del filtro, atajos de teclado, Stream Deck y obs-websocket.
-- Actualizaciones desde OBS (Herramientas › Movetron: buscar actualizaciones).
-- Windows 10/11, macOS 11+ y Linux x86_64.
+# 0.1.0-beta.1
+
+Primera beta pública: filtro para fuentes y grupos, animación suave de posición, tamaño y giro, 7 curvas, desenfoque del fondo (5 tipos), atajos, Stream Deck, obs-websocket, actualizador. Windows, macOS y Linux.
