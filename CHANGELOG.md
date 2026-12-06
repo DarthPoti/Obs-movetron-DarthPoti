@@ -6,7 +6,9 @@ Primera versión estable y totalmente funcional.
 - Presets: 4 esquinas, centro, centro grande, esquina a la mitad y dos «modo charla» (fondo desenfocado o pixelado).
 - Complemento opcional para el fondo: 5 tipos de desenfoque y oscurecido.
 - Atajos de teclado, Stream Deck y obs-websocket.
-- Guía paso a paso en el primer arranque y actualizador integrado.
+- Guía paso a paso en el primer arranque y, tras cada actualización, una ventana con las novedades (también en Herramientas › Movetron: novedades de esta versión).
+- Mac: pasos para cuando macOS bloquea instalar.command (LEEME-PRIMERO en el zip y guía).
+- Actualizador integrado.
 - Windows 10/11, macOS 11+ y Linux x86_64.
 
 Desarrollado con ayuda de un asistente de programación con IA (ver «Uso de IA» en el README).

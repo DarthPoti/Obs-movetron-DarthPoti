@@ -6,6 +6,8 @@
  * La primera vez que se abre OBS con Movetron instalado aparece una guia
  * corta, paso a paso, con ventanas del propio sistema (Windows, macOS y
  * Linux). Se puede volver a ver en Herramientas > Movetron: guia de uso.
+ * Tras cada actualizacion aparece una guia corta con las novedades de la
+ * version (que se ha anadido, mejorado o cambiado).
  */
 #include <obs-module.h>
 #include <obs-frontend-api.h>
@@ -15,6 +17,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "guide.h"
+#include "version.h"
 
 #define GUIDE_STEPS 7
 #define GUIDE_URL "https://github.com/DarthPoti/Obs-Movetron-DarthPoti#uso-r%C3%A1pido"
@@ -120,8 +123,21 @@ static bool show_step(const char *title, const char *text, bool last)
 
 static void *guide_thread(void *param)
 {
-	(void)param;
+	bool update = param != NULL;
 	os_set_thread_name("movetron-guia");
+	if (update) {
+		/* guia de actualizacion: novedades + recordatorio de la guia completa */
+		struct dstr title = {0}, text = {0};
+		dstr_printf(&title, "Movetron by DarthPoti %s - %s", MOVETRON_VERSION,
+			    obs_module_text("Novedades.Titulo"));
+		dstr_printf(&text, "%s\n\n%s", obs_module_text("Novedades.Texto"),
+			    obs_module_text("Novedades.Pie"));
+		show_step(title.array, text.array, true);
+		dstr_free(&title);
+		dstr_free(&text);
+		guide_open = false;
+		return NULL;
+	}
 	for (int i = 1; i <= GUIDE_STEPS; i++) {
 		char key[32], tkey[32];
 		snprintf(key, sizeof(key), "Guia.%d", i);
@@ -137,13 +153,13 @@ static void *guide_thread(void *param)
 	return NULL;
 }
 
-static void start_guide(void)
+static void start_guide(bool update)
 {
 	if (guide_open)
 		return;
 	guide_open = true;
 	pthread_t th;
-	if (pthread_create(&th, NULL, guide_thread, NULL) == 0)
+	if (pthread_create(&th, NULL, guide_thread, update ? (void *)1 : NULL) == 0)
 		pthread_detach(th);
 	else
 		guide_open = false;
@@ -152,42 +168,60 @@ static void start_guide(void)
 static void menu_guide(void *data)
 {
 	(void)data;
-	start_guide();
+	start_guide(false);
 }
 
-/* recuerda si ya se ha mostrado la guia (en la carpeta de ajustes del plugin) */
-static bool guide_seen_mark(void)
+static void menu_news(void *data)
+{
+	(void)data;
+	start_guide(true);
+}
+
+enum guide_kind { GUIDE_NONE, GUIDE_FULL, GUIDE_UPDATE };
+
+/* Decide que guia toca (primera instalacion, actualizacion o ninguna) y
+ * guarda la version vista en la carpeta de ajustes del plugin. */
+static enum guide_kind guide_check_and_mark(void)
 {
 	char *dir = obs_module_config_path("");
 	char *path = obs_module_config_path("estado.json");
-	bool seen = false;
+	enum guide_kind kind = GUIDE_NONE;
 	if (dir && path) {
 		os_mkdirs(dir);
 		obs_data_t *d = obs_data_create_from_json_file(path);
 		if (!d)
 			d = obs_data_create();
-		seen = obs_data_get_bool(d, "guia_vista");
-		if (!seen) {
+		const char *seen = obs_data_get_string(d, "guia_version");
+		if (!*seen && !obs_data_get_bool(d, "guia_vista"))
+			kind = GUIDE_FULL; /* primera instalacion */
+		else if (strcmp(seen, MOVETRON_VERSION) != 0)
+			kind = GUIDE_UPDATE; /* version nueva (o 0.1.0-beta.2, que solo guardaba guia_vista) */
+		if (kind != GUIDE_NONE) {
 			obs_data_set_bool(d, "guia_vista", true);
+			obs_data_set_string(d, "guia_version", MOVETRON_VERSION);
 			obs_data_save_json_safe(d, path, "tmp", "bak");
 		}
 		obs_data_release(d);
 	}
 	bfree(dir);
 	bfree(path);
-	return seen;
+	return kind;
 }
 
 static void on_event(enum obs_frontend_event ev, void *data)
 {
 	(void)data;
-	if (ev == OBS_FRONTEND_EVENT_FINISHED_LOADING && !guide_seen_mark())
-		start_guide();
+	if (ev != OBS_FRONTEND_EVENT_FINISHED_LOADING)
+		return;
+	enum guide_kind k = guide_check_and_mark();
+	if (k != GUIDE_NONE)
+		start_guide(k == GUIDE_UPDATE);
 }
 
 void movetron_guide_init(void)
 {
 	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Guia"), menu_guide, NULL);
+	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Novedades"), menu_news, NULL);
 	obs_frontend_add_event_callback(on_event, NULL);
 }
 
