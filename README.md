@@ -11,7 +11,7 @@
 
 Lo mueves a donde quieras: de una esquina a otra, al centro, fuera de plano... Un ejemplo (incluido como preset): pulsas un botón del Stream Deck y tu grupo «cámara + overlay» viaja desde la esquina hasta el centro, se hace grande y el juego de detrás se desenfoca. Pulsas otra vez y todo vuelve a su sitio.
 
-Autor: **DarthPoti** · Versión: **0.1.0-beta.2** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
+Autor: **DarthPoti** · Versión: **1.0.0** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
 
 ## Características
 
@@ -54,6 +54,12 @@ El ojo del filtro en la lista de filtros indica el estado: **encendido = B, apag
 ## Compilar
 
 Ver `scripts/` (Windows se compila con MinGW desde Linux; macOS con clang; Linux con gcc y `libobs-dev`). Cada versión se compila y prueba sola en GitHub Actions; la prueba de Linux abre OBS sin interfaz, mueve una fuente y un grupo y comprueba los píxeles del desenfoque.
+
+## Uso de IA (transparencia)
+
+Movetron se ha desarrollado con ayuda sustancial de un asistente de programación con IA (Claude, de Anthropic). La IA generó, siguiendo mis indicaciones, gran parte del código en C, los shaders de desenfoque, los scripts de compilación, el instalador, las pruebas automáticas y el icono provisional. Yo (DarthPoti) he definido las funciones y el diseño, he probado el plugin en OBS Studio 33 y me encargo de mantenerlo y de atender los fallos que se reporten.
+
+*Movetron was developed with substantial help from an AI coding assistant (Anthropic's Claude). Under my direction, AI generated most of the C code, the blur shaders, build scripts, installer, automated tests and the provisional icon. I (DarthPoti) defined the features and design, tested it in OBS Studio 33, and maintain it and handle bug reports.*
 
 ## Licencia
 

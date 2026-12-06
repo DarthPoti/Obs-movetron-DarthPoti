@@ -1,3 +1,16 @@
+# Movetron by DarthPoti 1.0.0
+
+Primera versión estable.
+
+- Mueve cualquier fuente o grupo de la posición A a la B con animación suave, con o sin cambio de tamaño.
+- Presets: 4 esquinas, centro, centro grande, esquina a la mitad y dos «modo charla» (fondo desenfocado o pixelado).
+- Complemento opcional para el fondo: 5 tipos de desenfoque y oscurecido.
+- Atajos de teclado, Stream Deck y obs-websocket.
+- Guía paso a paso en el primer arranque y actualizador integrado.
+- Windows 10/11, macOS 11+ y Linux x86_64.
+
+Desarrollado con ayuda de un asistente de programación con IA (ver «Uso de IA» en el README).
+
 # Movetron by DarthPoti 0.1.0-beta.2
 
 - Ahora se habla de **posición A y posición B**: mueve cualquier fuente o grupo a donde quieras, con o sin cambio de tamaño (nueva casilla «Animar también el tamaño»).
