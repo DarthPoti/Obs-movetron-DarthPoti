@@ -15,11 +15,29 @@ Necesitas OBS Studio 30 o superior. Cierra OBS antes de instalar.
 
 ## macOS 11 o superior
 
-1. Descarga `Movetron-X.Y.Z-macos.zip` y descomprímelo.
-2. Doble clic en `instalar.command` (si macOS lo bloquea: clic derecho › Abrir).
+1. Descarga `Movetron-X.Y.Z-macos.zip` y descomprímelo (doble clic).
+2. Doble clic en `instalar.command`.
 3. Abre OBS.
 
 Se instala en `~/Library/Application Support/obs-studio/plugins/movetron.plugin`.
+
+### Si macOS dice que no puede abrirlo o te ofrece «Trasladar a la papelera»
+
+Es normal: Movetron no está firmado con una cuenta de desarrollador de Apple (cuesta 99 $/año) y macOS bloquea por defecto todo lo descargado de internet que no lo esté. **No lo mandes a la papelera**: pulsa **Hecho** (o **Cancelar**) y elige una de estas dos opciones.
+
+**Opción A (sin Terminal):**
+1. Abre **Ajustes del Sistema › Privacidad y seguridad**.
+2. Baja hasta el apartado **Seguridad**. Verás un aviso: *«Se ha bloqueado el uso de "instalar.command"…»*. Pulsa **Abrir igualmente** y confirma con tu contraseña o Touch ID.
+3. Vuelve a hacer doble clic en `instalar.command` y, si pregunta, pulsa **Abrir**.
+
+(En macOS 14 o anterior también vale: clic derecho sobre `instalar.command` › **Abrir** › **Abrir**.)
+
+**Opción B (Terminal, un solo comando):**
+1. Abre **Terminal** (Aplicaciones › Utilidades).
+2. Escribe `xattr -dr com.apple.quarantine ` (con un espacio al final), arrastra la carpeta descomprimida `Movetron-X.Y.Z-macos` a la ventana de Terminal y pulsa Intro.
+3. Ya puedes hacer doble clic en `instalar.command`.
+
+**Instalación a mano (si prefieres no usar el script):** en Finder, menú **Ir › Ir a la carpeta…**, pega `~/Library/Application Support/obs-studio/plugins` (crea la carpeta `plugins` si no existe) y copia dentro `movetron.plugin`. Después ejecuta en Terminal `xattr -dr com.apple.quarantine ~/Library/Application\ Support/obs-studio/plugins/movetron.plugin` para que OBS pueda cargarlo.
 
 ## Linux x86_64
 

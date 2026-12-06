@@ -59,5 +59,38 @@ xattr -r -d com.apple.quarantine "$DEST/movetron.plugin" 2>/dev/null || true
 echo "Movetron instalado. Abre OBS y añade el filtro a una escena."
 SH
 chmod +x "$OUT/$NAME/instalar.command"
+cat > "$OUT/$NAME/LEEME-PRIMERO.txt" <<'TXT'
+Movetron by DarthPoti - instalación en Mac
+
+1. Doble clic en "instalar.command".
+
+¿macOS dice que no puede abrirlo o te ofrece "Trasladar a la papelera"?
+Es normal: el plugin no está firmado con una cuenta de pago de Apple.
+NO lo mandes a la papelera. Pulsa "Hecho" y haz UNA de estas dos cosas:
+
+  A) Ajustes del Sistema > Privacidad y seguridad > baja hasta "Seguridad"
+     > pulsa "Abrir igualmente" junto al aviso de instalar.command
+     > confirma con tu contraseña y vuelve a hacer doble clic en instalar.command.
+     (macOS 14 o anterior: clic derecho en instalar.command > Abrir > Abrir.)
+
+  B) Abre Terminal, escribe:  xattr -dr com.apple.quarantine
+     (con un espacio al final), arrastra esta carpeta a la ventana de
+     Terminal, pulsa Intro y vuelve a hacer doble clic en instalar.command.
+
+Guía completa: https://github.com/DarthPoti/Obs-Movetron-DarthPoti/blob/main/GUIA-INSTALACION.md
+
+---
+
+Movetron by DarthPoti - installing on Mac
+
+1. Double-click "instalar.command".
+
+If macOS says it can't open it or offers "Move to Trash": don't trash it.
+Click "Done" and either:
+  A) System Settings > Privacy & Security > Security > "Open Anyway", then
+     double-click instalar.command again (macOS 14 or older: right-click > Open).
+  B) In Terminal type:  xattr -dr com.apple.quarantine   (plus a space), drag
+     this folder into the window, press Enter, then double-click instalar.command.
+TXT
 (cd "$OUT" && ditto -c -k --keepParent "$NAME" "$NAME.zip")
 echo "Listo: $OUT/$NAME.zip"
