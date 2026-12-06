@@ -94,7 +94,5 @@ jobs:
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v2
         with:
-          name: Movetron ${{ github.ref_name }}
-          body_path: CHANGELOG.md
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: dist/*
