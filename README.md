@@ -9,6 +9,10 @@
 
 **Plugin de OBS Studio que mueve cualquier fuente o grupo de una posición A a una posición B con una animación suave, cambiando su tamaño si quieres, sin cambiar de escena.** Como complemento, puede desenfocar o pixelar el fondo.
 
+**English:** Movetron is a free OBS Studio plugin that smoothly moves and scales any source or group from position A to B, and can blur, pixelate or darken the background, with presets, hotkeys and Stream Deck support. Windows, macOS and Linux.
+
+Web: [codepoti.com](https://codepoti.com) · Descarga: [última versión](../../releases/latest)
+
 Lo mueves a donde quieras: de una esquina a otra, al centro, fuera de plano... Un ejemplo (incluido como preset): pulsas un botón del Stream Deck y tu grupo «cámara + overlay» viaja desde la esquina hasta el centro, se hace grande y el juego de detrás se desenfoca. Pulsas otra vez y todo vuelve a su sitio.
 
 **Versión estable y totalmente funcional.**
