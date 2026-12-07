@@ -162,6 +162,13 @@ static void click(obs_source_t *filter, const char *name)
 	obs_properties_destroy(props);
 }
 
+static void set_bool(obs_source_t *f, const char *k, bool v)
+{
+	obs_data_t *s = obs_source_get_settings(f);
+	obs_data_set_bool(s, k, v);
+	obs_data_release(s);
+}
+
 static void set_int(obs_source_t *f, const char *k, long long v)
 {
 	obs_data_t *s = obs_source_get_settings(f);
@@ -224,8 +231,17 @@ int main(int argc, char **argv)
 	CHECK(!obs_source_enabled(f), "un filtro nuevo empieza en NORMAL (ojo apagado)");
 	click(f, "cap_normal");
 	set_int(f, "preset", 7); /* modo charla con desenfoque */
+	set_bool(f, "preset_escalar", false); /* primero: solo mover, sin escalar */
 	click(f, "aplicar_preset");
 	obs_data_t *s = obs_source_get_settings(f);
+	CHECK(fabs(obs_data_get_double(s, "f_sx") - obs_data_get_double(s, "n_sx")) < 0.001,
+	      "preset sin cambiar tamano: solo mueve (escala %.2f)", obs_data_get_double(s, "f_sx"));
+	CHECK(fabs(obs_data_get_double(s, "f_px") - 760) < 2, "preset sin cambiar tamano: centrado (x %.0f)",
+	      obs_data_get_double(s, "f_px"));
+	obs_data_release(s);
+	set_bool(f, "preset_escalar", true);
+	click(f, "aplicar_preset");
+	s = obs_source_get_settings(f);
 	printf("foco automatico: x %.0f y %.0f escala %.2f\n", obs_data_get_double(s, "f_px"),
 	       obs_data_get_double(s, "f_py"), obs_data_get_double(s, "f_sx"));
 	CHECK(fabs(obs_data_get_double(s, "f_sx") - 2.52) < 0.05, "preset modo charla agranda al 70%% del alto");

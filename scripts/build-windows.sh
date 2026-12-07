@@ -3,14 +3,14 @@
 # Copyright (C) 2026 DarthPoti
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Uso: OBS_LIBOBS=/ruta/obs-studio/libobs [VERSION=1.0.0] scripts/build-windows.sh
+# Uso: OBS_LIBOBS=/ruta/obs-studio/libobs [VERSION=1.1.0] scripts/build-windows.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${OBS_LIBOBS:?Indica OBS_LIBOBS (carpeta libobs del codigo de OBS)}"
 : "${OBS_FRONTEND:=$OBS_LIBOBS/../UI/obs-frontend-api}"
 CC=${CC:-x86_64-w64-mingw32-gcc}
 DLLTOOL=${DLLTOOL:-x86_64-w64-mingw32-dlltool}
-VERSION=${VERSION:-1.0.0}
+VERSION=${VERSION:-1.1.0}
 OUT="$ROOT/build/windows"
 OBJ="$OUT/obj"
 rm -rf "$OUT"; mkdir -p "$OBJ" "$OUT/shim"
@@ -51,6 +51,12 @@ PKG="$OUT/Movetron-$VERSION-windows-x64"
 mkdir -p "$PKG/obs-plugins/64bit" "$PKG/data/obs-plugins/movetron"
 cp "$OUT/movetron.dll" "$PKG/obs-plugins/64bit/"
 cp -r "$ROOT/data/." "$PKG/data/obs-plugins/movetron/"
+# ventana de la guia (compilada aparte con MSVC: build-guia-windows.cmd)
+if [ -n "${GUIA_DLL:-}" ] && [ -f "$GUIA_DLL" ]; then
+  cp "$GUIA_DLL" "$PKG/data/obs-plugins/movetron/movetron-guia.dll"
+else
+  echo "AVISO: sin movetron-guia.dll; la guia usara las ventanas del sistema"
+fi
 cp "$ROOT/LICENSE" "$ROOT/README.md" "$ROOT/GUIA-INSTALACION.md" "$PKG/"
 (cd "$OUT" && rm -f "$(basename "$PKG").zip" && zip -qr "$(basename "$PKG").zip" "$(basename "$PKG")")
 echo "Listo: $PKG.zip"

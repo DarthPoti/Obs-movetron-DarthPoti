@@ -1,4 +1,12 @@
-# Movetron by DarthPoti 1.0.0
+# Historial de cambios de Movetron by DarthPoti
+
+## 1.1.0 - 2026-12-07
+
+- **Guía nueva dentro de OBS**: una sola ventana con imágenes en cada paso y botones Atrás y Siguiente (también con las flechas del teclado). Tras actualizar empieza por las novedades. En Windows, macOS y Linux.
+- **Presets sin cambiar el tamaño**: nueva casilla «Cambiar el tamaño en los presets». Desmárcala y cualquier preset solo mueve la fuente, sin escalarla.
+- La descripción de cada versión en GitHub se rellena sola con la imagen de cabecera y las novedades.
+
+## 1.0.0 - 2026-12-06
 
 Primera versión estable y totalmente funcional.
 
@@ -13,13 +21,13 @@ Primera versión estable y totalmente funcional.
 
 Desarrollado con ayuda de un asistente de programación con IA (ver «Uso de IA» en el README).
 
-# Movetron by DarthPoti 0.1.0-beta.2
+## 0.1.0-beta.2 - 2026-12-06
 
 - Ahora se habla de **posición A y posición B**: mueve cualquier fuente o grupo a donde quieras, con o sin cambio de tamaño (nueva casilla «Animar también el tamaño»).
 - **Presets** para probar en un clic: 4 esquinas, centro, centro y más grande, esquina a la mitad de tamaño y dos «modo charla» (centro grande con fondo desenfocado o pixelado).
 - El desenfoque del fondo pasa a ser un complemento opcional (desactivado por defecto).
 - **Guía paso a paso** al abrir OBS por primera vez tras instalar, y en Herramientas › Movetron: guía de uso.
 
-# 0.1.0-beta.1
+## 0.1.0-beta.1 - 2026-12-05
 
 Primera beta pública: filtro para fuentes y grupos, animación suave de posición, tamaño y giro, 7 curvas, desenfoque del fondo (5 tipos), atajos, Stream Deck, obs-websocket, actualizador. Windows, macOS y Linux.

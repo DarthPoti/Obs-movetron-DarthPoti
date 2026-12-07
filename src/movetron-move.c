@@ -650,6 +650,7 @@ static void mv_defaults(obs_data_t *s)
 	obs_data_set_default_int(s, "duracion", 800);
 	obs_data_set_default_int(s, "curva", MOVETRON_EASE_SUAVE);
 	obs_data_set_default_int(s, "foco_tam", 70);
+	obs_data_set_default_bool(s, "preset_escalar", true);
 	obs_data_set_default_int(s, "desenfoque_modo", BLUR_NINGUNO);
 	obs_data_set_default_int(s, "preset", PRESET_SUP_DER);
 	obs_data_set_default_bool(s, "animar_escala", true);
@@ -798,6 +799,13 @@ static bool place_b(struct mv *m, obs_sceneitem_t *it, float k, int ax, int ay, 
 	return true;
 }
 
+static bool preset_escalar_changed(obs_properties_t *props, obs_property_t *p, obs_data_t *s)
+{
+	(void)p;
+	obs_property_set_visible(obs_properties_get(props, "foco_tam"), obs_data_get_bool(s, "preset_escalar"));
+	return true;
+}
+
 static bool btn_apply_preset(obs_properties_t *props, obs_property_t *prop, void *data)
 {
 	struct mv *m = data;
@@ -823,6 +831,8 @@ static bool btn_apply_preset(obs_properties_t *props, obs_property_t *prop, void
 	}
 	int preset = (int)obs_data_get_int(s, "preset");
 	float big = (float)obs_data_get_int(s, "foco_tam") / 100.0f;
+	/* "Cambiar el tamano en los presets" apagado: solo se mueve, sin escalar */
+	bool resize = obs_data_get_bool(s, "preset_escalar");
 	struct obs_video_info ovi;
 	obs_get_video_info(&ovi);
 	float w, h;
@@ -851,6 +861,8 @@ static bool btn_apply_preset(obs_properties_t *props, obs_property_t *prop, void
 		osc = 20.0;
 		break;
 	}
+	if (!resize)
+		k = 1.0f;
 	struct pose b;
 	bool ok = place_b(m, it, k, ax, ay, &b);
 	obs_sceneitem_release(it);
@@ -937,6 +949,9 @@ static obs_properties_t *mv_properties(void *data)
 	obs_property_list_add_int(pl, obs_module_text("Preset.EsquinaPequena"), PRESET_ESQUINA_PEQUENA);
 	obs_property_list_add_int(pl, obs_module_text("Preset.FocoDesenfoque"), PRESET_FOCO_DESENFOQUE);
 	obs_property_list_add_int(pl, obs_module_text("Preset.FocoPixel"), PRESET_FOCO_PIXEL);
+	obs_property_t *pe = obs_properties_add_bool(pr, "preset_escalar", obs_module_text("PresetEscalar"));
+	obs_property_set_long_description(pe, obs_module_text("PresetEscalar.Ayuda"));
+	obs_property_set_modified_callback(pe, preset_escalar_changed);
 	obs_properties_add_int_slider(pr, "foco_tam", obs_module_text("FocoTam"), 20, 100, 1);
 	obs_property_int_set_suffix(obs_properties_get(pr, "foco_tam"), " %");
 	obs_properties_add_button(pr, "aplicar_preset", obs_module_text("AplicarPreset"), btn_apply_preset);

@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * La primera vez que se abre OBS con Movetron instalado aparece una guia
- * corta, paso a paso, con ventanas del propio sistema (Windows, macOS y
- * Linux). Se puede volver a ver en Herramientas > Movetron: guia de uso.
+ * corta, paso a paso, en una ventana propia dentro de OBS (imagenes y
+ * botones Atras / Siguiente; guide-qt.cpp). Si esa ventana no se puede
+ * abrir se usan las ventanas del propio sistema (Windows, macOS y Linux). Se puede volver a ver en Herramientas > Movetron: guia de uso.
  * Tras cada actualizacion aparece una guia corta con las novedades de la
  * version (que se ha anadido, mejorado o cambiado).
  */
@@ -17,6 +18,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "guide.h"
+#include "guide-qt.h"
 #include "version.h"
 
 #define GUIDE_STEPS 7
@@ -153,8 +155,119 @@ static void *guide_thread(void *param)
 	return NULL;
 }
 
+/* ---------- ventana propia dentro de OBS (Qt) ---------- */
+
+#ifdef _WIN32
+/* En Windows la ventana va en movetron-guia.dll (compilada con MSVC como el
+ * Qt de OBS); el plugin se compila con MinGW y solo la llama en C. */
+static mv_guide_qt_show_fn load_qt_guide(void)
+{
+	static mv_guide_qt_show_fn fn = NULL;
+	static bool tried = false;
+	if (tried)
+		return fn;
+	tried = true;
+	char *rel = obs_module_file("movetron-guia.dll");
+	/* obs_module_file puede dar una ruta relativa con '/': LoadLibraryExW
+	 * con LOAD_WITH_ALTERED_SEARCH_PATH necesita la ruta absoluta con '\\' */
+	char *path = rel ? os_get_abs_path_ptr(rel) : NULL;
+	if (path) {
+		for (char *c = path; *c; c++)
+			if (*c == '/')
+				*c = '\\';
+		wchar_t *w = wide(path);
+		HMODULE h = LoadLibraryExW(w, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+		bfree(w);
+		if (h)
+			fn = (mv_guide_qt_show_fn)(void *)GetProcAddress(h, "mv_guide_qt_show");
+		if (!fn)
+			blog(LOG_WARNING, "[Movetron] no se pudo cargar la ventana de la guia (%s)", path);
+	}
+	bfree(path);
+	bfree(rel);
+	return fn;
+}
+#elif defined(MV_NO_QT)
+static mv_guide_qt_show_fn load_qt_guide(void)
+{
+	return NULL;
+}
+#else
+static mv_guide_qt_show_fn load_qt_guide(void)
+{
+	return mv_guide_qt_show;
+}
+#endif
+
+static char *guide_image(const char *name)
+{
+	const char *loc = obs_get_locale();
+	struct dstr rel = {0};
+	dstr_printf(&rel, "guia/%s/%s.png", loc && strncmp(loc, "es", 2) == 0 ? "es" : "en", name);
+	char *path = obs_module_file(rel.array);
+	dstr_free(&rel);
+	return path;
+}
+
+/* Arma las paginas y abre la ventana. update: empieza por las novedades de
+ * la version y se salta la bienvenida (ya lo tenia instalado). */
+static bool show_qt_guide(bool update)
+{
+	mv_guide_qt_show_fn fn = load_qt_guide();
+	void *parent = obs_frontend_get_main_window();
+	if (!fn || !parent)
+		return false;
+
+	struct mv_guide_page pages[GUIDE_STEPS + 1];
+	char *imgs[GUIDE_STEPS + 1] = {0};
+	struct dstr chips[GUIDE_STEPS + 1] = {0};
+	struct dstr news_title = {0}, news_text = {0}, footer = {0};
+	int n = 0;
+
+	if (update) {
+		dstr_printf(&news_title, "%s %s", obs_module_text("Novedades.Titulo"), MOVETRON_VERSION);
+		dstr_printf(&news_text, "%s\n\n%s", obs_module_text("Novedades.Texto"),
+			    obs_module_text("Novedades.SigueGuia"));
+		dstr_copy(&chips[n], obs_module_text("Guia.ChipNovedades"));
+		imgs[n] = guide_image("novedades");
+		pages[n] = (struct mv_guide_page){chips[n].array, news_title.array, news_text.array, imgs[n]};
+		n++;
+	}
+	for (int i = update ? 2 : 1; i <= GUIDE_STEPS; i++) {
+		char key[32], tkey[32], img[16];
+		snprintf(key, sizeof(key), "Guia.%d", i);
+		snprintf(tkey, sizeof(tkey), "Guia.Titulo%d", i);
+		snprintf(img, sizeof(img), "paso-%d", i);
+		dstr_printf(&chips[n], obs_module_text("Guia.Chip"), i, GUIDE_STEPS);
+		imgs[n] = guide_image(img);
+		pages[n] = (struct mv_guide_page){chips[n].array, obs_module_text(tkey), obs_module_text(key),
+						  imgs[n]};
+		n++;
+	}
+	dstr_printf(&footer, "Movetron %s by DarthPoti", MOVETRON_VERSION);
+	struct mv_guide_labels labels = {
+		obs_module_text("Guia.TituloVentana"), obs_module_text("Guia.Atras"),
+		obs_module_text("Guia.Siguiente"),     obs_module_text("Guia.Cerrar"),
+		obs_module_text("Guia.Terminar"),      footer.array,
+	};
+	bool ok = fn(MV_GUIDE_ABI, parent, &labels, pages, n, 0) == 1;
+
+	for (int i = 0; i < n; i++) {
+		bfree(imgs[i]);
+		dstr_free(&chips[i]);
+	}
+	dstr_free(&news_title);
+	dstr_free(&news_text);
+	dstr_free(&footer);
+	return ok;
+}
+
+/* Desde el hilo de la interfaz (menu o arranque de OBS). Si la ventana Qt
+ * no esta disponible, usa las ventanas del sistema de antes. */
 static void start_guide(bool update)
 {
+	if (show_qt_guide(update))
+		return;
 	if (guide_open)
 		return;
 	guide_open = true;
