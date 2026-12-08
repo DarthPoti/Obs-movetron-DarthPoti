@@ -25,5 +25,7 @@ cl /nologo /std:c++17 /O2 /MD /EHsc /W3 /utf-8 /permissive- /Zc:__cplusplus /DND
   /link /NOLOGO "%QT_DIR%\lib\Qt6Widgets.lib" "%QT_DIR%\lib\Qt6Gui.lib" "%QT_DIR%\lib\Qt6Core.lib"
 if errorlevel 1 exit /b 1
 dumpbin /exports "%OUT%\movetron-guia.dll" | findstr mv_guide_qt_show || exit /b 1
+dumpbin /exports "%OUT%\movetron-guia.dll" | findstr mv_menu_qt_add || exit /b 1
+dumpbin /exports "%OUT%\movetron-guia.dll" | findstr mv_menu_qt_remove_all || exit /b 1
 dumpbin /dependents "%OUT%\movetron-guia.dll"
 echo Listo: %OUT%\movetron-guia.dll
