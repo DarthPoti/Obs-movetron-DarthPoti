@@ -12,6 +12,8 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMenu>
+#include <QAction>
 #include <QPixmap>
 #include <QPointer>
 #include <QPushButton>
@@ -222,4 +224,73 @@ extern "C" int mv_guide_qt_show(int abi, void *parent, const struct mv_guide_lab
 	g_dialog->raise();
 	g_dialog->activateWindow();
 	return 1;
+}
+
+/* ---------- menu Herramientas > CodePoti ---------- */
+
+namespace {
+std::vector<QPointer<QAction>> g_actions;
+QPointer<QMenu> g_plugin_menu;
+}
+
+extern "C" int mv_menu_qt_add(int abi, void *main_window, const char *plugin, const char *label, mv_menu_cb cb,
+			      void *data)
+{
+	if (abi != MV_GUIDE_ABI || !main_window || !plugin || !label || !cb)
+		return 0;
+	QWidget *mw = static_cast<QWidget *>(main_window);
+	QMenu *tools = mw->findChild<QMenu *>(QStringLiteral("menuTools"));
+	if (!tools)
+		return 0;
+	tools->setEnabled(true);
+	QMenu *cp = tools->findChild<QMenu *>(QStringLiteral("CodePotiMenu"), Qt::FindDirectChildrenOnly);
+	if (!cp) {
+		cp = new QMenu(QStringLiteral("CodePoti"), tools);
+		cp->setObjectName(QStringLiteral("CodePotiMenu"));
+		QList<QAction *> acts = tools->actions();
+		if (acts.isEmpty()) {
+			tools->addMenu(cp);
+		} else {
+			tools->insertMenu(acts.first(), cp);
+			tools->insertSeparator(acts.first());
+		}
+	}
+	QString name = QString::fromUtf8(plugin);
+	QString obj = QStringLiteral("CodePoti.") + name;
+	QMenu *sub = cp->findChild<QMenu *>(obj, Qt::FindDirectChildrenOnly);
+	if (!sub) {
+		sub = new QMenu(name, cp);
+		sub->setObjectName(obj);
+		/* en orden alfabetico entre los plugins que ya esten */
+		QAction *before = nullptr;
+		for (QAction *a : cp->actions()) {
+			if (a->menu() && a->menu()->title().compare(name, Qt::CaseInsensitive) > 0) {
+				before = a;
+				break;
+			}
+		}
+		if (before)
+			cp->insertMenu(before, sub);
+		else
+			cp->addMenu(sub);
+	}
+	g_plugin_menu = sub;
+	QAction *act = sub->addAction(QString::fromUtf8(label));
+	QObject::connect(act, &QAction::triggered, act, [cb, data]() { cb(data); });
+	g_actions.push_back(act);
+	return 1;
+}
+
+extern "C" void mv_menu_qt_remove_all(void)
+{
+	for (auto &a : g_actions)
+		delete a.data();
+	g_actions.clear();
+	if (g_plugin_menu) {
+		QMenu *cp = qobject_cast<QMenu *>(g_plugin_menu->parent());
+		delete g_plugin_menu.data();
+		/* si era el ultimo plugin, fuera tambien el submenu CodePoti */
+		if (cp && cp->actions().isEmpty())
+			delete cp;
+	}
 }
