@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 DarthPoti
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ;
-; makensis -DVERSION=1.2.0 -DPKG=<carpeta del paquete> -DOUTFILE=<exe> movetron.nsi
+; makensis -DVERSION=1.2.1 -DPKG=<carpeta del paquete> -DOUTFILE=<exe> movetron.nsi
 
 Unicode true
 !include "MUI2.nsh"
@@ -12,7 +12,7 @@ ${StrLoc}
 ${UnStrLoc}
 
 !ifndef VERSION
-  !define VERSION "1.2.0"
+  !define VERSION "1.2.1"
 !endif
 
 Name "Movetron by DarthPoti ${VERSION}"

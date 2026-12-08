@@ -17,7 +17,7 @@ Lo mueves a donde quieras: de una esquina a otra, al centro, fuera de plano... U
 
 **Versión estable y totalmente funcional.**
 
-Autor: **DarthPoti** · Versión: **1.2.0** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
+Autor: **DarthPoti** · Versión: **1.2.1** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
 
 ## Características
 
