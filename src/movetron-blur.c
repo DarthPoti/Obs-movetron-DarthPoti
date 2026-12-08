@@ -102,9 +102,8 @@ static obs_properties_t *blur_properties(void *data)
 {
 	struct blur *b = data;
 	obs_properties_t *props = obs_properties_create();
-	obs_properties_add_text(props, "info",
-				obs_module_text(b && b->managed ? "InfoDesenfoqueControlado" : "InfoDesenfoque"),
-				OBS_TEXT_INFO);
+	movetron_add_info(props, "info",
+			  obs_module_text(b && b->managed ? "InfoDesenfoqueControlado" : "InfoDesenfoque"));
 	movetron_add_blur_type_list(props, "tipo");
 	obs_property_set_modified_callback(obs_properties_get(props, "tipo"), type_changed);
 	obs_properties_add_float_slider(props, "radio", obs_module_text("Intensidad"), 0.0, 300.0, 0.5);

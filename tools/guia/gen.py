@@ -7,7 +7,7 @@ BG, PANEL, PANEL2, RED, BLUE, LIGHT, GREY = '#11161d', '#1a212b', '#232c38', '#c
 T = {
  'es': dict(
   tag='Mueve fuentes y grupos de A a B con animación suave', b1='Fuentes y grupos', b2='Stream Deck', b3='Gratis', b4='Win · Mac · Linux',
-  news='NOVEDADES', n1='Menú Herramientas › CodePoti', n2='Más seguro al cerrar OBS', n3='Tus ajustes se mantienen',
+  news='NOVEDADES', n1='Logo en el panel del filtro', n2='Instalador con diseño nuevo', n3='Tus ajustes se mantienen',
   srcs='Fuentes', cam='Cámara', ovl='Overlay', game='Juego', filt='Filtros', props='Propiedades', hide='Ocultar',
   vfilt='Filtros de efectos', f1='Corrección de color', f2='Recortar/Rellenar', f3='Máscara de imagen',
   canvas='Lienzo', capA='Capturar posición A', capB='Capturar posición B',
@@ -18,7 +18,7 @@ T = {
  ),
  'en': dict(
   tag='Moves sources and groups from A to B with smooth animation', b1='Sources & groups', b2='Stream Deck', b3='Free', b4='Win · Mac · Linux',
-  news="WHAT'S NEW", n1='Tools › CodePoti menu', n2='Safer when closing OBS', n3='Your settings are kept',
+  news="WHAT'S NEW", n1='Logo in the filter panel', n2='Installer with a new look', n3='Your settings are kept',
   srcs='Sources', cam='Camera', ovl='Overlay', game='Game', filt='Filters', props='Properties', hide='Hide',
   vfilt='Effect filters', f1='Color Correction', f2='Crop/Pad', f3='Image Mask',
   canvas='Canvas', capA='Capture position A', capB='Capture position B',
@@ -171,7 +171,7 @@ def p7(t):
 </div>''')
 
 if __name__ == '__main__':
-    ver = sys.argv[1] if len(sys.argv) > 1 else '1.2.0'
+    ver = sys.argv[1] if len(sys.argv) > 1 else '1.2.1'
     for lang, t in T.items():
         for name, fn in [('paso-1', p1), ('paso-2', p2), ('paso-3', p3), ('paso-4', p4), ('paso-5', p5), ('paso-6', p6), ('paso-7', p7)]:
             open(os.path.join(OUT, f'{lang}-{name}.html'), 'w').write(fn(t))

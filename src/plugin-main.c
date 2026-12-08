@@ -8,6 +8,8 @@
 #define _GNU_SOURCE /* dladdr */
 #endif
 #include <obs-module.h>
+#include <util/dstr.h>
+#include <util/platform.h>
 #include "version.h"
 #include "updater.h"
 #include "guide.h"
@@ -52,6 +54,45 @@ static void pin_module(void)
 			blog(LOG_WARNING, "[Movetron] no se pudo fijar el modulo en memoria");
 	}
 #endif
+}
+
+/* Texto de ayuda del filtro con el logo de Movetron delante. En Windows
+ * obs_module_file da una ruta RELATIVA ("../../data/...") con '\\' y
+ * espacios ("Program Files"): Qt no encuentra la imagen y sale el icono de
+ * archivo roto. Hace falta una URL file:/// absoluta, con '/' y los
+ * caracteres raros codificados. */
+void movetron_add_info(obs_properties_t *props, const char *name, const char *text)
+{
+	char *rel = obs_module_file("logo-movetron.png");
+	char *logo = rel ? os_get_abs_path_ptr(rel) : NULL;
+	bfree(rel);
+	if (!logo) {
+		obs_properties_add_text(props, name, text, OBS_TEXT_INFO);
+		return;
+	}
+	struct dstr url = {0};
+	dstr_copy(&url, "file://");
+	if (logo[0] != '/')
+		dstr_cat(&url, "/"); /* C:/... -> file:///C:/... */
+	for (const unsigned char *c = (const unsigned char *)logo; *c; c++) {
+		if (*c == '\\')
+			dstr_cat_ch(&url, '/');
+		else if (*c <= ' ' || *c >= 0x7f || *c == '%' || *c == '#' || *c == '?' || *c == '"' ||
+			 *c == '\'' || *c == '<' || *c == '>')
+			dstr_catf(&url, "%%%02X", *c);
+		else
+			dstr_cat_ch(&url, (char)*c);
+	}
+	struct dstr s = {0};
+	dstr_printf(&s,
+		    "<table><tr><td><img src=\"%s\" width=\"48\" "
+		    "height=\"48\"></td><td style=\"padding-left:10px;"
+		    "vertical-align:middle\">%s</td></tr></table>",
+		    url.array, text);
+	obs_properties_add_text(props, name, s.array, OBS_TEXT_INFO);
+	dstr_free(&s);
+	dstr_free(&url);
+	bfree(logo);
 }
 
 bool obs_module_load(void)
