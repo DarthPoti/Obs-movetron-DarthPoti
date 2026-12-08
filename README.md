@@ -17,14 +17,14 @@ Lo mueves a donde quieras: de una esquina a otra, al centro, fuera de plano... U
 
 **Versión estable y totalmente funcional.**
 
-Autor: **DarthPoti** · Versión: **1.1.0** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
+Autor: **DarthPoti** · Versión: **1.2.0** · Licencia: GPL-3.0-or-later · **Windows 10/11, macOS 11+ (Apple Silicon e Intel) y Linux x86_64** · OBS Studio 30 o superior
 
 ## Características
 
 - **Filtro para cualquier fuente o grupo.** Se pone directamente en lo que quieres mover: una cámara, una imagen, un texto o un grupo entero.
 - **Posición A y posición B.** Colocas la fuente a mano y capturas cada posición con un botón. El tamaño se anima solo si quieres.
 - **Presets para probarlo en un clic:** las 4 esquinas, el centro, centro y más grande, esquina a la mitad de tamaño y dos «modo charla» (al centro, grande y con el fondo desenfocado o pixelado). Desmarca «Cambiar el tamaño en los presets» y solo moverán la fuente.
-- **Guía dentro de OBS** con imágenes y botones Atrás/Siguiente la primera vez que abres OBS, y con las **novedades** después de cada actualización (se puede volver a ver en Herramientas).
+- **Guía dentro de OBS** con imágenes y botones Atrás/Siguiente la primera vez que abres OBS, y con las **novedades** después de cada actualización (todo lo de Movetron está en Herramientas › CodePoti › Movetron, junto a los demás plugins by DarthPoti).
 - **Animación suave** de posición, tamaño y giro, con 7 curvas (suave, lineal, arranque o frenada suave, rebote, elástico, se pasa y vuelve) y la duración que quieras.
 - **Complemento opcional para el fondo** mientras está en B: desenfoca **todo lo que hay detrás** o **solo las fuentes que elijas**, con 5 tipos de desenfoque (gaussiano, lineal/caja, píxel, movimiento y zoom) y oscurecido opcional. El desenfoque entra y sale a la vez que el movimiento.
 - **Funciona en todas las escenas** donde esté la fuente: si cambias de escena mientras está en B, sigue en B.

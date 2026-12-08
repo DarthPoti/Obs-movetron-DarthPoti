@@ -4,11 +4,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Ejecutar en macOS con Xcode Command Line Tools.
-# Uso: OBS_SRC=/ruta/obs-studio [VERSION=1.1.0] scripts/build-macos.sh
+# Uso: OBS_SRC=/ruta/obs-studio [VERSION=1.2.0] scripts/build-macos.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${OBS_SRC:?Indica OBS_SRC (codigo de OBS Studio)}"
-VERSION=${VERSION:-1.1.0}
+VERSION=${VERSION:-1.2.0}
 OUT="$ROOT/build/macos"
 NAME="Movetron-$VERSION-macos"
 BUNDLE="$OUT/$NAME/movetron.plugin"

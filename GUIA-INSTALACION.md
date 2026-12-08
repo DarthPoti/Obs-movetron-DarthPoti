@@ -7,7 +7,7 @@ Necesitas OBS Studio 30 o superior. Cierra OBS antes de instalar.
 1. Descarga `Movetron-X.Y.Z-windows-x64-instalador.exe` desde Releases.
 2. Ábrelo. Si Windows avisa de que el archivo no está firmado, pulsa «Más información» › «Ejecutar de todas formas».
 3. El instalador encuentra la carpeta de OBS solo. Si OBS está abierto, te pedirá que lo cierres.
-4. Abre OBS. En Herramientas verás «Movetron: buscar actualizaciones».
+4. Abre OBS. En Herramientas › CodePoti › Movetron verás la guía, las novedades y «Buscar actualizaciones».
 
 **A mano (zip):** copia el contenido de `obs-plugins` y `data` del zip dentro de la carpeta de OBS (normalmente `C:\Program Files\obs-studio`).
 
@@ -51,7 +51,7 @@ Se instala en `~/.config/obs-studio/plugins/movetron`. Para OBS instalado con Fl
 
 ## Primer uso
 
-La primera vez que abras OBS aparecerá una guía de 5 pasos. Puedes volver a verla en Herramientas › Movetron: guía de uso.
+La primera vez que abras OBS aparecerá una guía de 5 pasos. Puedes volver a verla en Herramientas › CodePoti › Movetron › Guía de uso.
 
 1. Clic derecho en la fuente o el grupo › Filtros › + › **Movetron by DarthPoti**.
 2. **Capturar posición A** con la fuente donde empieza.

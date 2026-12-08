@@ -158,14 +158,15 @@ static void *guide_thread(void *param)
 /* ---------- ventana propia dentro de OBS (Qt) ---------- */
 
 #ifdef _WIN32
-/* En Windows la ventana va en movetron-guia.dll (compilada con MSVC como el
- * Qt de OBS); el plugin se compila con MinGW y solo la llama en C. */
-static mv_guide_qt_show_fn load_qt_guide(void)
+/* En Windows la ventana y el menu van en movetron-guia.dll (compilada con
+ * MSVC como el Qt de OBS); el plugin se compila con MinGW y solo la llama en
+ * C. Se carga una vez y no se descarga. */
+static HMODULE guide_dll(void)
 {
-	static mv_guide_qt_show_fn fn = NULL;
+	static HMODULE h = NULL;
 	static bool tried = false;
 	if (tried)
-		return fn;
+		return h;
 	tried = true;
 	char *rel = obs_module_file("movetron-guia.dll");
 	/* obs_module_file puede dar una ruta relativa con '/': LoadLibraryExW
@@ -176,19 +177,42 @@ static mv_guide_qt_show_fn load_qt_guide(void)
 			if (*c == '/')
 				*c = '\\';
 		wchar_t *w = wide(path);
-		HMODULE h = LoadLibraryExW(w, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+		h = LoadLibraryExW(w, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
 		bfree(w);
-		if (h)
-			fn = (mv_guide_qt_show_fn)(void *)GetProcAddress(h, "mv_guide_qt_show");
-		if (!fn)
-			blog(LOG_WARNING, "[Movetron] no se pudo cargar la ventana de la guia (%s)", path);
+		if (!h)
+			blog(LOG_WARNING, "[Movetron] no se pudo cargar %s", path);
 	}
 	bfree(path);
 	bfree(rel);
-	return fn;
+	return h;
+}
+static void *guide_sym(const char *name)
+{
+	HMODULE h = guide_dll();
+	return h ? (void *)GetProcAddress(h, name) : NULL;
+}
+static mv_guide_qt_show_fn load_qt_guide(void)
+{
+	return (mv_guide_qt_show_fn)guide_sym("mv_guide_qt_show");
+}
+static mv_menu_qt_add_fn load_qt_menu_add(void)
+{
+	return (mv_menu_qt_add_fn)guide_sym("mv_menu_qt_add");
+}
+static mv_menu_qt_remove_all_fn load_qt_menu_remove(void)
+{
+	return (mv_menu_qt_remove_all_fn)guide_sym("mv_menu_qt_remove_all");
 }
 #elif defined(MV_NO_QT)
 static mv_guide_qt_show_fn load_qt_guide(void)
+{
+	return NULL;
+}
+static mv_menu_qt_add_fn load_qt_menu_add(void)
+{
+	return NULL;
+}
+static mv_menu_qt_remove_all_fn load_qt_menu_remove(void)
 {
 	return NULL;
 }
@@ -197,7 +221,28 @@ static mv_guide_qt_show_fn load_qt_guide(void)
 {
 	return mv_guide_qt_show;
 }
+static mv_menu_qt_add_fn load_qt_menu_add(void)
+{
+	return mv_menu_qt_add;
+}
+static mv_menu_qt_remove_all_fn load_qt_menu_remove(void)
+{
+	return mv_menu_qt_remove_all;
+}
 #endif
+
+static bool qt_menu_used = false;
+
+void movetron_menu_add(const char *key_short, const char *key_full, void (*cb)(void *), void *data)
+{
+	mv_menu_qt_add_fn add = load_qt_menu_add();
+	void *mw = obs_frontend_get_main_window();
+	if (add && mw && add(MV_GUIDE_ABI, mw, "Movetron", obs_module_text(key_short), cb, data) == 1) {
+		qt_menu_used = true;
+		return;
+	}
+	obs_frontend_add_tools_menu_item(obs_module_text(key_full), cb, data);
+}
 
 static char *guide_image(const char *name)
 {
@@ -324,6 +369,15 @@ static enum guide_kind guide_check_and_mark(void)
 static void on_event(enum obs_frontend_event ev, void *data)
 {
 	(void)data;
+	if (ev == OBS_FRONTEND_EVENT_EXIT && qt_menu_used) {
+		/* quitar nuestras opciones del menu antes de que se descargue el
+		 * plugin: asi Qt nunca llama a codigo que ya no esta */
+		mv_menu_qt_remove_all_fn rm = load_qt_menu_remove();
+		if (rm)
+			rm();
+		qt_menu_used = false;
+		return;
+	}
 	if (ev != OBS_FRONTEND_EVENT_FINISHED_LOADING)
 		return;
 	enum guide_kind k = guide_check_and_mark();
@@ -333,8 +387,8 @@ static void on_event(enum obs_frontend_event ev, void *data)
 
 void movetron_guide_init(void)
 {
-	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Guia"), menu_guide, NULL);
-	obs_frontend_add_tools_menu_item(obs_module_text("Menu.Novedades"), menu_news, NULL);
+	movetron_menu_add("MenuCP.Guia", "Menu.Guia", menu_guide, NULL);
+	movetron_menu_add("MenuCP.Novedades", "Menu.Novedades", menu_news, NULL);
 	obs_frontend_add_event_callback(on_event, NULL);
 }
 

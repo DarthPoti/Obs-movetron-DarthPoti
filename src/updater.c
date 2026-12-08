@@ -9,6 +9,7 @@
  * El instalador pide cerrar OBS antes de sustituir los archivos.
  */
 #include "updater.h"
+#include "guide.h"
 #include "version.h"
 #include <stdlib.h>
 #include <string.h>
@@ -115,6 +116,8 @@ static obs_data_t *pick_release(const char *json_array)
 
 static pthread_t upd_thread;
 static volatile bool upd_running = false;
+/* OBS se esta cerrando: el hilo no debe tocar nada mas */
+static volatile bool upd_quit = false;
 static bool upd_thread_valid = false;
 static pthread_mutex_t upd_mtx = PTHREAD_MUTEX_INITIALIZER;
 
@@ -433,7 +436,10 @@ static void *check_thread(void *param)
 	obs_data_t *cfg = load_cfg();
 
 	os_set_thread_name("movetron-actualizador");
-	if (!fetch_latest(&rel)) {
+	bool got = fetch_latest(&rel);
+	if (upd_quit)
+		goto fin;
+	if (!got) {
 		blog(LOG_INFO, "[Movetron] no se pudo consultar si hay version nueva");
 		if (manual)
 			msg_box(T_("Update.ErrorConsulta"), MB_ICONWARNING | MB_OK);
@@ -462,7 +468,9 @@ static void *check_thread(void *param)
 		dstr_cat(&m, T_("Update.Opciones"));
 		int r = msg_box(m.array, MB_ICONQUESTION | MB_YESNOCANCEL);
 		dstr_free(&m);
-		if (r == IDYES) {
+		if (upd_quit) {
+			/* OBS ya se ha cerrado mientras la ventana estaba abierta */
+		} else if (r == IDYES) {
 			install(&rel);
 		} else if (r == IDCANCEL) {
 			obs_data_set_string(cfg, "omitir_version", rel.version);
@@ -525,14 +533,15 @@ static void on_frontend_event(enum obs_frontend_event ev, void *data)
 
 void movetron_updater_init(void)
 {
-	obs_frontend_add_tools_menu_item(T_("Menu.Buscar"), menu_check, NULL);
-	obs_frontend_add_tools_menu_item(T_("Menu.Auto"), menu_toggle_auto, NULL);
+	movetron_menu_add("MenuCP.Buscar", "Menu.Buscar", menu_check, NULL);
+	movetron_menu_add("MenuCP.Auto", "Menu.Auto", menu_toggle_auto, NULL);
 	obs_frontend_add_event_callback(on_frontend_event, NULL);
 }
 
 void movetron_updater_shutdown(void)
 {
 	obs_frontend_remove_event_callback(on_frontend_event, NULL);
+	upd_quit = true;
 	pthread_mutex_lock(&upd_mtx);
 	bool valid = upd_thread_valid;
 	upd_thread_valid = false;
@@ -561,6 +570,8 @@ void movetron_updater_shutdown(void)
 
 static pthread_t upd_thread;
 static volatile bool upd_running = false;
+/* OBS se esta cerrando: el hilo no debe tocar nada mas */
+static volatile bool upd_quit = false;
 static bool upd_thread_valid = false;
 static pthread_mutex_t upd_mtx = PTHREAD_MUTEX_INITIALIZER;
 
@@ -789,7 +800,9 @@ static void *check_thread(void *param)
 		snprintf(page, sizeof(page), "%s", obs_data_get_string(d, "html_url"));
 	obs_data_release(d);
 
-	if (!version[0]) {
+	if (upd_quit) {
+		/* OBS se esta cerrando */
+	} else if (!version[0]) {
 		if (manual)
 			dialog(T_("Update.ErrorConsulta"), false);
 	} else if (movetron_version_compare(version, MOVETRON_VERSION) <= 0) {
@@ -803,7 +816,9 @@ static void *check_thread(void *param)
 		dstr_cat(&m, T_("Update.OpcionesWeb"));
 		int r = dialog(m.array, true);
 		dstr_free(&m);
-		if (r == RES_YES) {
+		if (upd_quit) {
+			/* OBS ya se ha cerrado mientras la ventana estaba abierta */
+		} else if (r == RES_YES) {
 			open_url(page);
 		} else if (r == RES_SKIP) {
 			obs_data_set_string(cfg, "omitir_version", version);
@@ -864,14 +879,15 @@ static void on_frontend_event(enum obs_frontend_event ev, void *data)
 
 void movetron_updater_init(void)
 {
-	obs_frontend_add_tools_menu_item(T_("Menu.Buscar"), menu_check, NULL);
-	obs_frontend_add_tools_menu_item(T_("Menu.Auto"), menu_toggle_auto, NULL);
+	movetron_menu_add("MenuCP.Buscar", "Menu.Buscar", menu_check, NULL);
+	movetron_menu_add("MenuCP.Auto", "Menu.Auto", menu_toggle_auto, NULL);
 	obs_frontend_add_event_callback(on_frontend_event, NULL);
 }
 
 void movetron_updater_shutdown(void)
 {
 	obs_frontend_remove_event_callback(on_frontend_event, NULL);
+	upd_quit = true;
 	pthread_mutex_lock(&upd_mtx);
 	bool valid = upd_thread_valid;
 	upd_thread_valid = false;

@@ -1,5 +1,10 @@
 # Historial de cambios de Movetron by DarthPoti
 
+## 1.2.0 - 2026-12-08
+
+- **Menú CodePoti**: todo lo de Movetron (guía de uso, novedades, buscar actualizaciones y aviso al iniciar) está ahora en Herramientas › CodePoti › Movetron, un submenú compartido con los demás plugins by DarthPoti. Herramientas queda mucho más limpio.
+- **Más seguro al cerrar OBS**: si OBS se cierra con la ventana de actualización abierta o mientras comprueba versiones, ya no puede quedarse colgado ni cerrarse con error.
+
 ## 1.1.0 - 2026-12-07
 
 - **Guía nueva dentro de OBS**: una sola ventana con imágenes en cada paso y botones Atrás y Siguiente (también con las flechas del teclado). Tras actualizar empieza por las novedades. En Windows, macOS y Linux.

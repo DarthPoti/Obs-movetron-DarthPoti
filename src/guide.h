@@ -4,3 +4,7 @@
 #pragma once
 void movetron_guide_init(void);
 void movetron_guide_shutdown(void);
+/* Anade una opcion al menu Herramientas > CodePoti > Movetron (compartido con
+ * los demas plugins by DarthPoti). Si no se puede, la pone en Herramientas
+ * con el texto largo. Las claves son de los archivos de idioma. */
+void movetron_menu_add(const char *key_short, const char *key_full, void (*cb)(void *), void *data);
