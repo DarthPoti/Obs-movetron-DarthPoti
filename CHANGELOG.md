@@ -1,5 +1,9 @@
 # Historial de cambios de Movetron by DarthPoti
 
+## Próxima versión (sin publicar)
+
+- El instalador de Windows tiene el mismo diseño que los demás plugins by DarthPoti (bienvenida oscura con el logo y la franja roja y azul, cabecera blanca).
+
 ## 1.2.0 - 2026-12-08
 
 - **Menú CodePoti**: todo lo de Movetron (guía de uso, novedades, buscar actualizaciones y aviso al iniciar) está ahora en Herramientas › CodePoti › Movetron, un submenú compartido con los demás plugins by DarthPoti. Herramientas queda mucho más limpio.
