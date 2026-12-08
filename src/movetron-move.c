@@ -920,7 +920,7 @@ static obs_properties_t *mv_properties(void *data)
 	obs_properties_t *props = obs_properties_create();
 	obs_source_t *self = m ? obs_filter_get_parent(m->ctx) : NULL;
 
-	obs_properties_add_text(props, "info", obs_module_text("Info"), OBS_TEXT_INFO);
+	movetron_add_info(props, "info", obs_module_text("Info"));
 
 	/* posiciones */
 	obs_properties_t *pos = obs_properties_create();

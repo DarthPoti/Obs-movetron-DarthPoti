@@ -3,6 +3,7 @@
 ## Próxima versión (sin publicar)
 
 - El instalador de Windows tiene el mismo diseño que los demás plugins by DarthPoti (bienvenida oscura con el logo y la franja roja y azul, cabecera blanca).
+- El panel de ajustes del filtro muestra el logo de Movetron junto al texto de ayuda (también en Windows, donde las rutas con espacios hacían que saliera como imagen rota en otros plugins).
 
 ## 1.2.0 - 2026-12-08
 

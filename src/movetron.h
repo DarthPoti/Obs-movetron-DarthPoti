@@ -22,3 +22,6 @@ enum movetron_blur_type {
 void movetron_blur_set_mix(obs_source_t *filter, float mix);
 float movetron_blur_get_mix(obs_source_t *filter);
 void movetron_add_blur_type_list(obs_properties_t *props, const char *key);
+
+/* texto de ayuda con el logo delante (plugin-main.c) */
+void movetron_add_info(obs_properties_t *props, const char *name, const char *text);
