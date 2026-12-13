@@ -3,6 +3,6 @@
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #pragma once
 #ifndef MOVETRON_VERSION
-#define MOVETRON_VERSION "1.2.1"
+#define MOVETRON_VERSION "1.2.2"
 #endif
 #define MOVETRON_REPO "DarthPoti/Obs-Movetron-DarthPoti"

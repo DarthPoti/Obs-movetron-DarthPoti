@@ -19,6 +19,8 @@
 #include <util/threading.h>
 #include <util/platform.h>
 #include <graphics/vec2.h>
+#include <graphics/vec3.h>
+#include <graphics/matrix4.h>
 #include <math.h>
 #include <string.h>
 #include "movetron.h"
@@ -226,6 +228,143 @@ static void visual_size(obs_sceneitem_t *it, const struct pose *p, float *w, flo
 	float sh = (float)obs_source_get_height(src) - (float)(c.top + c.bottom);
 	*w = (sw > 0 ? sw : 0) * fabsf(p->scale.x);
 	*h = (sh > 0 ? sh : 0) * fabsf(p->scale.y);
+}
+
+/* Zona que se ve de verdad dentro de una fuente, en sus pixeles (sin recorte
+ * ni escala). Un plugin puede apuntarla en los ajustes privados de su fuente
+ * (codepoti_util_x/y/w/h): Marcotron lo hace, porque su pagina mide 1920x1080
+ * pero el marco solo ocupa el centro. Sin esa marca, la fuente entera. */
+static bool util_de_fuente(obs_source_t *src, float *x, float *y, float *w, float *h)
+{
+	obs_data_t *pv = src ? obs_source_get_private_settings(src) : NULL;
+	bool ok = false;
+	if (pv) {
+		long long uw = obs_data_get_int(pv, "codepoti_util_w"), uh = obs_data_get_int(pv, "codepoti_util_h");
+		if (uw > 0 && uh > 0) {
+			*x = (float)obs_data_get_int(pv, "codepoti_util_x");
+			*y = (float)obs_data_get_int(pv, "codepoti_util_y");
+			*w = (float)uw;
+			*h = (float)uh;
+			ok = true;
+		}
+		obs_data_release(pv);
+	}
+	return ok;
+}
+
+struct zona {
+	float x0, y0, x1, y1;
+	bool marcada, alguna;
+};
+
+static void zona_sumar(struct zona *z, float x, float y)
+{
+	if (!z->alguna) {
+		z->x0 = z->x1 = x;
+		z->y0 = z->y1 = y;
+		z->alguna = true;
+		return;
+	}
+	z->x0 = fminf(z->x0, x);
+	z->y0 = fminf(z->y0, y);
+	z->x1 = fmaxf(z->x1, x);
+	z->y1 = fmaxf(z->y1, y);
+}
+
+/* rectangulo visible de un elemento en las coordenadas de su contenido ya
+ * recortado (0,0 = esquina del recorte) y sin escalar */
+static bool zona_elemento(obs_sceneitem_t *it, float *x, float *y, float *w, float *h)
+{
+	obs_source_t *src = obs_sceneitem_get_source(it);
+	struct obs_sceneitem_crop c;
+	obs_sceneitem_get_crop(it, &c);
+	float sw = (float)obs_source_get_width(src) - (float)(c.left + c.right);
+	float sh = (float)obs_source_get_height(src) - (float)(c.top + c.bottom);
+	if (sw < 1.0f || sh < 1.0f)
+		return false;
+	float ux, uy, uw, uh;
+	if (!util_de_fuente(src, &ux, &uy, &uw, &uh))
+		return false;
+	float x0 = fmaxf(ux - (float)c.left, 0.0f), y0 = fmaxf(uy - (float)c.top, 0.0f);
+	float x1 = fminf(ux + uw - (float)c.left, sw), y1 = fminf(uy + uh - (float)c.top, sh);
+	if (x1 - x0 < 1.0f || y1 - y0 < 1.0f)
+		return false;
+	*x = x0;
+	*y = y0;
+	*w = x1 - x0;
+	*h = y1 - y0;
+	return true;
+}
+
+static bool zona_hijo(obs_scene_t *scene, obs_sceneitem_t *it, void *p)
+{
+	(void)scene;
+	struct zona *z = p;
+	if (!obs_sceneitem_visible(it))
+		return true;
+	struct matrix4 m;
+	obs_sceneitem_get_box_transform(it, &m);
+	float x = 0.0f, y = 0.0f, w = 1.0f, h = 1.0f;
+	float vx, vy, vw, vh;
+	if (obs_sceneitem_get_bounds_type(it) == OBS_BOUNDS_NONE && zona_elemento(it, &vx, &vy, &vw, &vh)) {
+		obs_source_t *src = obs_sceneitem_get_source(it);
+		struct obs_sceneitem_crop c;
+		obs_sceneitem_get_crop(it, &c);
+		float sw = (float)obs_source_get_width(src) - (float)(c.left + c.right);
+		float sh = (float)obs_source_get_height(src) - (float)(c.top + c.bottom);
+		x = vx / sw;
+		y = vy / sh;
+		w = vw / sw;
+		h = vh / sh;
+		z->marcada = true;
+	}
+	const float px[4] = {x, x + w, x, x + w}, py[4] = {y, y, y + h, y + h};
+	for (int i = 0; i < 4; i++) {
+		struct vec3 v;
+		vec3_set(&v, px[i], py[i], 0.0f);
+		vec3_transform(&v, &v, &m);
+		zona_sumar(z, v.x, v.y);
+	}
+	return true;
+}
+
+/* Zona visible de un elemento en el espacio de su escena, relativa a la
+ * esquina de su caja y ya escalada: (bx, by) desplazamiento y (bw, bh) tamano.
+ * Si nada esta marcado, es la caja entera (como siempre). */
+static void visible_box(obs_sceneitem_t *it, const struct pose *p, float *bx, float *by, float *bw, float *bh)
+{
+	float w, h;
+	visual_size(it, p, &w, &h);
+	*bx = *by = 0.0f;
+	*bw = w;
+	*bh = h;
+	if (p->bounds_type != OBS_BOUNDS_NONE)
+		return;
+	float sx = fabsf(p->scale.x), sy = fabsf(p->scale.y);
+	float vx, vy, vw, vh;
+	if (obs_sceneitem_is_group(it)) {
+		struct zona z = {0};
+		obs_scene_t *g = obs_sceneitem_group_get_scene(it);
+		if (g)
+			obs_scene_enum_items(g, zona_hijo, &z);
+		if (!z.marcada || !z.alguna)
+			return;
+		/* el grupo empieza en (0,0) de su escena interna; su recorte se descuenta */
+		struct obs_sceneitem_crop c;
+		obs_sceneitem_get_crop(it, &c);
+		vx = fmaxf(z.x0 - (float)c.left, 0.0f);
+		vy = fmaxf(z.y0 - (float)c.top, 0.0f);
+		vw = fminf(z.x1 - (float)c.left, w / (sx > 0 ? sx : 1.0f)) - vx;
+		vh = fminf(z.y1 - (float)c.top, h / (sy > 0 ? sy : 1.0f)) - vy;
+		if (vw < 1.0f || vh < 1.0f)
+			return;
+	} else if (!zona_elemento(it, &vx, &vy, &vw, &vh)) {
+		return;
+	}
+	*bx = vx * sx;
+	*by = vy * sy;
+	*bw = vw * sx;
+	*bh = vh * sy;
 }
 
 static void pose_to_data(obs_data_t *s, const char *pre, const struct pose *p)
@@ -778,18 +917,21 @@ static bool place_b(struct mv *m, obs_sceneitem_t *it, float k, int ax, int ay, 
 	float cw = (float)ovi.base_width, ch = (float)ovi.base_height;
 	float margin = ch * 0.03f;
 	struct pose n = m->normal, f = m->normal;
-	float w, h;
+	float w, h, bx, by, bw, bh;
 	visual_size(it, &n, &w, &h);
 	if (w < 1.0f || h < 1.0f)
 		return false;
+	/* se coloca la zona que se ve (bw x bh, desplazada bx,by dentro de la caja) */
+	visible_box(it, &n, &bx, &by, &bw, &bh);
 	float nw = w * k, nh = h * k;
 	uint32_t al = obs_sceneitem_get_alignment(it);
 	float ox = (al & OBS_ALIGN_LEFT) ? 0.0f : (al & OBS_ALIGN_RIGHT) ? nw : nw * 0.5f;
 	float oy = (al & OBS_ALIGN_TOP) ? 0.0f : (al & OBS_ALIGN_BOTTOM) ? nh : nh * 0.5f;
-	float tlx = ax == 0 ? margin : ax == 2 ? cw - nw - margin : (cw - nw) * 0.5f;
-	float tly = ay == 0 ? margin : ay == 2 ? ch - nh - margin : (ch - nh) * 0.5f;
-	f.pos.x = tlx + ox;
-	f.pos.y = tly + oy;
+	float vw = bw * k, vh = bh * k;
+	float tlx = ax == 0 ? margin : ax == 2 ? cw - vw - margin : (cw - vw) * 0.5f;
+	float tly = ay == 0 ? margin : ay == 2 ? ch - vh - margin : (ch - vh) * 0.5f;
+	f.pos.x = tlx - bx * k + ox;
+	f.pos.y = tly - by * k + oy;
 	f.scale.x = n.scale.x * k;
 	f.scale.y = n.scale.y * k;
 	f.bounds.x = n.bounds.x * k;
@@ -835,8 +977,8 @@ static bool btn_apply_preset(obs_properties_t *props, obs_property_t *prop, void
 	bool resize = obs_data_get_bool(s, "preset_escalar");
 	struct obs_video_info ovi;
 	obs_get_video_info(&ovi);
-	float w, h;
-	visual_size(it, &m->normal, &w, &h);
+	float bx, by, w, h;
+	visible_box(it, &m->normal, &bx, &by, &w, &h);
 	float kbig = h > 0 ? big * (float)ovi.base_height / h : 1.0f;
 	if (w * kbig > 0.98f * (float)ovi.base_width)
 		kbig = 0.98f * (float)ovi.base_width / w;

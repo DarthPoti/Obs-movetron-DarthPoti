@@ -366,6 +366,56 @@ int main(int argc, char **argv)
 
 	obs_source_filter_remove(gsrc, f2);
 	obs_source_release(f2);
+
+	/* ---- 3) grupo camara + marco de 1920x1080 escalado (como Marcotron) ----
+	 * El marco apunta su zona visible (codepoti_util_*): el preset debe centrar
+	 * y ampliar esa zona, no la caja entera de 1920x1080. */
+	obs_sceneitem_set_visible(grp, false);
+	obs_source_t *ov = color_src("Overlay", 1920, 1080, false, 0x00000000);
+	obs_data_t *pv = obs_source_get_private_settings(ov);
+	obs_data_set_int(pv, "codepoti_util_x", 585);
+	obs_data_set_int(pv, "codepoti_util_y", 310);
+	obs_data_set_int(pv, "codepoti_util_w", 750);
+	obs_data_set_int(pv, "codepoti_util_h", 560);
+	obs_data_release(pv);
+	obs_source_t *cam2 = color_src("Camara2", 320, 180, false, 0xFF00FF00);
+	obs_sceneitem_t *io = obs_scene_add(scene, ov);
+	obs_sceneitem_t *ic = obs_scene_add(scene, cam2);
+	struct vec2 half;
+	vec2_set(&half, 0.5f, 0.5f);
+	obs_sceneitem_set_scale(io, &half);
+	vec2_set(&v, 100, 100);
+	obs_sceneitem_set_pos(io, &v);
+	vec2_set(&v, 420, 280);
+	obs_sceneitem_set_pos(ic, &v);
+	obs_sceneitem_t *items3[2] = {ic, io};
+	obs_sceneitem_t *grp3 = obs_scene_insert_group(scene, "Grupo marco", items3, 2);
+	os_sleep_ms(200);
+	obs_source_t *f3 = obs_source_create("movetron_move", "Movetron", NULL, NULL);
+	obs_source_filter_add(obs_sceneitem_get_source(grp3), f3);
+	for (int i = 0; i < 60 && obs_source_enabled(f3); i++)
+		os_sleep_ms(50);
+	struct vec2 p3;
+	obs_sceneitem_get_pos(grp3, &p3);
+	click(f3, "cap_normal");
+	set_int(f3, "preset", 5); /* centro y grande */
+	click(f3, "aplicar_preset");
+	obs_data_t *s3 = obs_source_get_settings(f3);
+	float fx = (float)obs_data_get_double(s3, "f_px"), fy = (float)obs_data_get_double(s3, "f_py");
+	float fs = (float)obs_data_get_double(s3, "f_sx");
+	obs_data_release(s3);
+	/* zona visible dentro del grupo (el grupo empieza en la esquina del marco, 100,100) */
+	float zx = 585 * 0.5f + 100 - p3.x, zy = 310 * 0.5f + 100 - p3.y, zh = 560 * 0.5f, zw = 750 * 0.5f;
+	float cx = fx + fs * (zx + zw / 2), cy = fy + fs * (zy + zh / 2);
+	printf("grupo con marco: pos %.1f,%.1f escala %.2f -> zona centrada en %.1f,%.1f alto %.0f\n", fx, fy, fs, cx, cy,
+	       zh * fs);
+	CHECK(fabsf(cx - 960) < 3 && fabsf(cy - 540) < 3, "la zona visible del marco queda en el centro");
+	CHECK(fabsf(zh * fs - 0.7f * 1080) < 4, "la zona visible ocupa el 70%% del alto (no la caja de 1920x1080)");
+	obs_source_filter_remove(obs_sceneitem_get_source(grp3), f3);
+	obs_source_release(f3);
+	obs_source_release(ov);
+	obs_source_release(cam2);
+
 	obs_set_output_source(0, NULL);
 	obs_source_release(marco);
 	obs_source_release(cam);
