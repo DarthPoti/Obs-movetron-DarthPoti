@@ -1,5 +1,9 @@
 # Historial de cambios de Movetron by DarthPoti
 
+## 1.2.2 - 2026-12-13
+
+- **Presets con marcos y overlays grandes**: si un grupo lleva un marco que es una página de 1920×1080 escalada (por ejemplo, la overlay de Marcotron alrededor de la cámara), los presets centran y amplían la parte que se ve de verdad (el marco con la cámara), no la caja entera de 1920×1080 con su zona transparente. Funciona con cualquier fuente que indique su zona visible; con las demás, todo sigue igual.
+
 ## 1.2.1 - 2026-12-08
 
 - El instalador de Windows tiene el mismo diseño que los demás plugins by DarthPoti (bienvenida oscura con el logo y la franja roja y azul, cabecera blanca).
